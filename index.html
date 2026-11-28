@@ -198,6 +198,51 @@
   .mode-hint b{font-weight:700;color:var(--ink-2)}
   .mode-hint[hidden]{display:none}
 
+  /* 실시간 버스 */
+  .bus-card[hidden]{display:none}
+  .bus-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+  .bus-head[hidden]{display:none}
+  .bus-station{display:flex;align-items:baseline;gap:6px;min-width:0}
+  .bus-station b{font-size:15px;font-weight:700;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bus-station span{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bus-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .bus-mini{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .bus-mini:active{background:#eef0f4}
+  .bus-search{display:flex;gap:7px}
+  .bus-search input{flex:1 1 auto;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:#fbfcfe;padding:0 12px;font-family:inherit;font-size:13.5px;color:var(--ink);-webkit-appearance:none;appearance:none}
+  .bus-search input:focus{outline:none;border-color:#bcd0f7;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+  .bus-search button{flex:0 0 auto;height:42px;padding:0 14px;border-radius:12px;border:1px solid #dbe7ff;background:var(--accent-soft);color:var(--accent-ink);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .bus-search button:active{background:#e2ecff}
+  .bus-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .bus-chips[hidden]{display:none}
+  .bus-chip{display:inline-flex;align-items:center;gap:5px;height:31px;max-width:100%;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fbfcfe;font-family:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer}
+  .bus-chip small{font-size:10.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bus-chip:active{background:#eaf0fb;border-color:#dbe7ff}
+  .bus-list{display:block;margin-top:2px}
+  .bus-empty{margin:10px 0 2px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
+  .bus-empty b{color:var(--ink-2)}
+  .bus-more{display:block;width:100%;margin:8px 0 0;height:36px;border-radius:10px;border:1px dashed #d8dee9;background:#fbfcfe;font-family:inherit;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer}
+  .bus-more:active{background:#eef0f4}
+  .bus-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;padding:11px 2px;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bus-row:first-child{border-top:0}
+  .bus-row:active{background:#f7f9fc}
+  .br-l{display:block;min-width:0}
+  .br-top{display:flex;align-items:baseline;gap:5px;min-width:0;flex-wrap:wrap}
+  .br-rn{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+  .br-type{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 4px;white-space:nowrap}
+  .br-eta{font-size:11.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .br-eta b{font-size:13.5px;font-weight:700;color:var(--ink)}
+  .br-meta{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .br-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto}
+  .seats{display:flex;gap:4px}
+  .seat{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#f3f4f7;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .seat.ok{background:var(--ok-soft);color:var(--ok)}
+  .seat.few{background:var(--warn-soft);color:var(--warn)}
+  .seat.zero{background:var(--danger-soft);color:var(--danger)}
+  .br-take{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:7px;padding:3px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bus-opt{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+  .bus-opt input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+
   /* result */
   .result{position:relative;overflow:hidden}
   .result::after{
@@ -640,7 +685,36 @@
         </div>
       </div>
     </div>
-    <p class="mode-hint" id="waitHint" hidden>광역·직행버스 환승 시 <b>만석·배차 대기를 20~30분 이상</b> 넉넉히 잡으세요. 실시간 버스 도착·잔여석은 지도 앱 길찾기에서 확인하세요.</p>
+    <p class="mode-hint" id="waitHint" hidden>광역·직행버스는 <b>만석이면 그냥 지나갑니다.</b> 아래 실시간 버스에서 탈 수 있는 차를 눌러 대기를 바로 잡으세요.</p>
+  </section>
+
+  <!-- 3-1. 실시간 버스 -->
+  <section class="card bus-card" id="busCard" hidden>
+    <div class="card-h">
+      <span class="card-t">실시간 버스 · 잔여석</span>
+      <span class="card-side" id="busState">정류장 선택</span>
+    </div>
+
+    <div class="bus-head" id="busHead" hidden>
+      <div class="bus-station"><b id="busStationName"></b><span id="busStationMeta"></span></div>
+      <div class="bus-tools">
+        <button class="bus-mini" type="button" id="busRefresh">새로고침</button>
+        <button class="bus-mini" type="button" id="busChange">변경</button>
+      </div>
+    </div>
+
+    <div class="bus-search">
+      <input id="busQ" type="search" inputmode="search" autocomplete="off" placeholder="정류장 이름·번호 (예: 동탄역)" aria-label="정류장 검색" />
+      <button type="button" id="busNear">주변</button>
+    </div>
+    <div class="bus-chips" id="busStations" hidden></div>
+    <div class="bus-list" id="busList"></div>
+
+    <label class="bus-opt" for="busSkipFull">
+      <input type="checkbox" id="busSkipFull" checked />
+      <span>만석 차량은 건너뛰고 다음 차로 대기 계산</span>
+    </label>
+    <p class="hint" id="busHint">경기도 버스 도착정보(공공데이터포털)를 실시간으로 불러옵니다. 줄을 누르면 대기 시간이 위에 반영됩니다.</p>
   </section>
 
   <!-- 4. 역산 결과 -->
@@ -1035,6 +1109,7 @@
     renderSharePreview(p);
     renderOriginSide();
     renderWeather();
+    bRender();
 
     var badge = $('statusBadge');
     var count = $('countDown');
@@ -2187,6 +2262,347 @@
     toast('최근 목적지에 저장했습니다.');
   }
 
+  /* ---------- 실시간 버스 ---------- */
+  var BKEY = 'departby.bus.v1';
+  var BAPI = 'https://depart-by-bus.vercel.app/api'; // 실시간 버스 중계(Vercel Serverless)
+  var B = {
+    base: '', station: null, recent: [], found: [], rows: [], heads: {}, fav: {},
+    ts: 0, busy: false, searching: false, err: '', noResult: false, skipFull: true, tried: 0
+  };
+  var bHeadBusy = {};
+  var bSearchTimer = null;
+
+  function bBase(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    if (!/^https?:\/\//.test(s)) s = 'https://' + s;
+    return s.replace(/\/+$/, '');
+  }
+
+  function bLoad() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(BKEY) || 'null'); } catch (e) { o = null; }
+    if (o && typeof o === 'object') {
+      if (typeof o.base === 'string' && o.base) B.base = bBase(o.base);
+      if (o.station && typeof o.station.stationId === 'string' && o.station.stationId) {
+        B.station = {
+          stationId: o.station.stationId, stationName: String(o.station.stationName || ''),
+          mobileNo: String(o.station.mobileNo || ''), regionName: String(o.station.regionName || '')
+        };
+      }
+      if (Array.isArray(o.recent)) {
+        B.recent = o.recent.filter(function (r) { return r && typeof r.stationId === 'string' && r.stationId; }).slice(0, 6);
+      }
+      if (typeof o.skipFull === 'boolean') B.skipFull = o.skipFull;
+      if (o.heads && typeof o.heads === 'object') B.heads = o.heads;
+      if (o.fav && typeof o.fav === 'object') B.fav = o.fav;
+    }
+    if (!B.base) B.base = bBase(BAPI);
+  }
+
+  function bSave() {
+    try {
+      localStorage.setItem(BKEY, JSON.stringify({
+        base: B.base, station: B.station, recent: B.recent.slice(0, 6),
+        skipFull: B.skipFull, heads: B.heads, fav: B.fav
+      }));
+    } catch (e) {}
+  }
+
+  function bGet(path, params, ms) {
+    var q = [];
+    Object.keys(params || {}).forEach(function (k) {
+      var v = params[k];
+      if (v !== null && v !== undefined && v !== '') q.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+    });
+    if (!B.base) return Promise.resolve({ ok: false, error: 'no_base' });
+    var u = B.base + path + (q.length ? '?' + q.join('&') : '');
+    var ctl = null, timer = null;
+    if (window.AbortController) {
+      ctl = new AbortController();
+      timer = setTimeout(function () { ctl.abort(); }, ms || 9000);
+    }
+    var opt = { cache: 'no-store' };
+    if (ctl) opt.signal = ctl.signal;
+    return fetch(u, opt).then(function (r) {
+      return r.text().then(function (t) {
+        if (timer) clearTimeout(timer);
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) { j = null; }
+        if (!j || typeof j !== 'object') return { ok: false, error: 'bad_response', status: r.status };
+        return j;
+      });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return { ok: false, error: 'network' };
+    });
+  }
+
+  function bErrText(j) {
+    if (!j) return '실시간 버스 서버에 연결하지 못했습니다.';
+    if (j.error === 'network') return '네트워크가 막혔습니다. 연결을 확인하세요.';
+    if (j.error === 'no_base') return '실시간 버스 서버 주소가 설정되지 않았습니다.';
+    if (j.message) return j.message;
+    return '실시간 버스를 불러오지 못했습니다.';
+  }
+
+  function bFind(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim();
+    if (!q) { B.found = []; B.noResult = false; bPaint(); return; }
+    B.searching = true; B.err = ''; bPaint();
+    bGet('/stations', { q: q }, 9000).then(function (j) {
+      B.searching = false;
+      if (!j || j.ok === false) { B.err = bErrText(j); B.found = []; bPaint(); return; }
+      B.found = (j.stations || []).slice(0, 12);
+      B.noResult = !B.found.length;
+      bPaint();
+    });
+  }
+
+  function bNear() {
+    var load = function (lat, lng) {
+      B.searching = true; B.err = ''; bPaint();
+      bGet('/stations', { lat: lat, lng: lng }, 9000).then(function (j) {
+        B.searching = false;
+        if (!j || j.ok === false) { B.err = bErrText(j); bPaint(); return; }
+        B.found = (j.stations || []).slice(0, 10);
+        B.noResult = !B.found.length;
+        bPaint();
+      });
+    };
+    var o = S.origin;
+    if (o && o.lat !== null && o.lng !== null) { load(o.lat, o.lng); return; }
+    if (!navigator.geolocation) { toast('위치를 쓸 수 없습니다. 정류장 이름으로 검색하세요.'); return; }
+    toast('현재 위치 주변 정류장을 찾는 중…');
+    navigator.geolocation.getCurrentPosition(
+      function (p) { load(p.coords.latitude, p.coords.longitude); },
+      function () { toast('위치를 받지 못했습니다. 정류장 이름으로 검색하세요.'); },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  }
+
+  function bSelect(st) {
+    var one = {
+      stationId: String(st.stationId), stationName: String(st.stationName || ''),
+      mobileNo: String(st.mobileNo || ''), regionName: String(st.regionName || '')
+    };
+    B.station = one;
+    B.recent = B.recent.filter(function (r) { return r.stationId !== one.stationId; });
+    B.recent.unshift(one);
+    B.recent = B.recent.slice(0, 6);
+    B.found = []; B.rows = []; B.err = ''; B.noResult = false; B.tried = 0; B.ts = 0;
+    var q = $('busQ'); if (q) q.value = '';
+    bSave(); bPaint(); bArrivals();
+  }
+
+  function bArrivals() {
+    if (!B.station || !B.base) return;
+    B.busy = true; B.err = ''; bPaint();
+    bGet('/arrivals', { stationId: B.station.stationId }, 10000).then(function (j) {
+      B.busy = false;
+      if (!j || j.ok === false) { B.err = bErrText(j); bPaint(); return; }
+      B.rows = (j.arrivals || []);
+      B.limit = 14;
+      B.ts = Date.now();
+      bSort();
+      bPaint();
+      B.rows.forEach(function (r) { bHead(r.routeId); });
+    });
+  }
+
+  function bHead(routeId) {
+    if (!routeId) return;
+    var h = B.heads[routeId];
+    if (h && (Date.now() - (+h.t || 0)) < 12 * 3600 * 1000) return;
+    if (bHeadBusy[routeId]) return;
+    bHeadBusy[routeId] = 1;
+    bGet('/route', { routeId: routeId }, 8000).then(function (j) {
+      bHeadBusy[routeId] = 0;
+      if (j && j.ok && j.route && j.route.headway) {
+        B.heads[routeId] = { t: Date.now(), h: j.route.headway, name: j.route.routeTypeName || '' };
+        bSave(); bPaint();
+      } else if (j && j.ok) {
+        // 이 API가 모르는 노선(서울시내버스 등) — 12시간 동안 다시 묻지 않는다
+        B.heads[routeId] = { t: Date.now(), h: null };
+        bSave();
+      }
+    });
+  }
+
+  function bEta(bus) {
+    if (!bus) return null;
+    if (bus.eta !== null && bus.eta !== undefined) return Math.max(0, Math.round(bus.eta));
+    if (bus.etaSec !== null && bus.etaSec !== undefined) return Math.max(0, Math.round(bus.etaSec / 60));
+    return null;
+  }
+
+  function bPick(row) {
+    var list = (row.buses || []).filter(function (x) { return bEta(x) !== null; });
+    if (!list.length) return null;
+    var free = list.filter(function (x) { return !(row.seatAware && x.seats !== null && x.seats <= 0); });
+    if (B.skipFull && free.length) return free[0];
+    return list[0];
+  }
+
+  function bEtaHtml(bus) {
+    var m = bEta(bus);
+    if (m === null) return '';
+    return '<b>' + (m === 0 ? '곧' : m) + '</b>' + (m === 0 ? '' : '분');
+  }
+
+  function bSeat(bus, row) {
+    if (!bus) return '';
+    if (bus.seats !== null && bus.seats !== undefined && bus.seats >= 0) {
+      if (bus.seats === 0) return '<span class="seat zero">만석</span>';
+      return '<span class="seat ' + (bus.seats <= 4 ? 'few' : 'ok') + '">' + bus.seats + '석</span>';
+    }
+    if (row.seatAware) return '';
+    var c = bus.crowd;
+    if (c === 0) return '<span class="seat ok">여유</span>';
+    if (c === 2) return '<span class="seat few">혼잡</span>';
+    if (c === 1) return '<span class="seat">보통</span>';
+    return '';
+  }
+
+  function bHeadway(headway, d) {
+    if (!headway) return '';
+    var wd = (d || new Date()).getDay();
+    var slot = wd === 0 ? headway.sunday : (wd === 6 ? headway.saturday : headway.weekday);
+    if (!slot || (slot.min === null && slot.max === null)) slot = headway.any;
+    if (!slot || (slot.min === null && slot.max === null)) return '';
+    var a = slot.min === null ? null : slot.min;
+    var z = slot.max === null ? null : slot.max;
+    if (a !== null && a <= 0) a = null;
+    if (z !== null && z <= 0) z = null;
+    if (a === null && z === null) return '';
+    if (a === null) a = z;
+    if (z === null) z = a;
+    if (a === z) return '배차 ' + a + '분';
+    return '배차 ' + a + '~' + z + '분';
+  }
+
+  function bRowHtml(row, idx) {
+    var b0 = row.buses[0], b1 = row.buses[1];
+    var eta = bEtaHtml(b0) + (b1 ? (bEtaHtml(b0) ? ' · ' : '') + bEtaHtml(b1) : '');
+    if (!eta) eta = '도착 정보 없음';
+    var h = B.heads[row.routeId];
+    var meta = [h ? bHeadway(h.h, targetDate()) : '', row.dest].filter(Boolean).join(' · ');
+    var pick = bPick(row);
+    var take = pick ? (bEta(pick) === 0 ? '지금 탑승' : bEta(pick) + '분 대기') : '정보 없음';
+    var star = B.fav[row.routeId] ? ' <span class="br-type">자주</span>' : '';
+    return '<button class="bus-row" type="button" data-bus-row="' + idx + '">' +
+      '<span class="br-l">' +
+        '<span class="br-top"><span class="br-rn">' + esc(row.routeName) + '</span>' +
+          (row.routeTypeName ? '<span class="br-type">' + esc(row.routeTypeName) + '</span>' : '') + star +
+          '<span class="br-eta">' + eta + '</span></span>' +
+        '<span class="br-meta">' + esc(meta || '행선지 정보 없음') + '</span>' +
+      '</span>' +
+      '<span class="br-right"><span class="seats">' + bSeat(b0, row) + bSeat(b1, row) + '</span>' +
+        '<span class="br-take">' + esc(take) + '</span></span>' +
+    '</button>';
+  }
+
+  function bPaint() {
+    var card = $('busCard');
+    if (!card) return;
+    var on = S.mode === 'transit';
+    card.hidden = !on;
+    if (!on) return;
+
+    $('busSkipFull').checked = !!B.skipFull;
+
+    var st = $('busState');
+    if (!B.base) st.textContent = '서버 미설정';
+    else if (B.busy) st.textContent = '불러오는 중…';
+    else if (B.searching) st.textContent = '찾는 중…';
+    else if (B.err) st.textContent = '연결 실패';
+    else if (B.station && B.ts) st.textContent = hhmm(new Date(B.ts)) + ' 기준';
+    else if (B.station) st.textContent = '정류장 선택됨';
+    else st.textContent = '정류장 선택';
+
+    var head = $('busHead');
+    head.hidden = !B.station;
+    if (B.station) {
+      $('busStationName').textContent = B.station.stationName || '정류장';
+      $('busStationMeta').textContent = B.station.mobileNo || '';
+    }
+
+    var list = $('busList');
+    var html;
+    if (!B.base) {
+      html = '<p class="bus-empty">실시간 버스 서버가 아직 연결되지 않았습니다.</p>';
+    } else if (!B.station) {
+      if (B.err) html = '<p class="bus-empty">' + esc(B.err) + '</p>';
+      else if (B.noResult) html = '<p class="bus-empty">검색 결과가 없습니다. 정류장 이름이나 번호를 다르게 넣어 보세요.</p>';
+      else html = '<p class="bus-empty">정류장을 검색하거나 <b>주변</b>을 눌러 가까운 정류장을 불러오세요.</p>';
+    } else if (B.err) {
+      html = '<p class="bus-empty">' + esc(B.err) + '</p><button class="bus-mini" type="button" data-bus-retry="1">다시 시도</button>';
+    } else if (B.busy && !B.rows.length) {
+      html = '<p class="bus-empty">도착 정보를 불러오는 중…</p>';
+    } else if (!B.rows.length) {
+      html = '<p class="bus-empty">지금 도착 예정인 버스가 없습니다.</p>';
+    } else {
+      var shown = B.rows.slice(0, B.limit || 14);
+      html = shown.map(bRowHtml).join('');
+      if (B.rows.length > shown.length) {
+        html += '<button class="bus-more" type="button" data-bus-more="1">노선 ' + (B.rows.length - shown.length) + '개 더 보기</button>';
+      }
+    }
+    list.innerHTML = html;
+
+    var box = $('busStations');
+    var items = B.found.length ? B.found : (B.station ? [] : B.recent);
+    var src = B.found.length ? 'found' : 'recent';
+    box.hidden = !items.length;
+    box.innerHTML = items.map(function (s, i) {
+      var sub = s.mobileNo ? '<small>' + esc(s.mobileNo) + '</small>'
+        : (s.distance ? '<small>' + Math.round(s.distance) + 'm</small>' : '');
+      return '<button class="bus-chip" type="button" data-bus-pick="' + i + '" data-bus-src="' + src + '">' +
+        esc(s.stationName || '정류장') + sub + '</button>';
+    }).join('');
+  }
+
+  function bRender() {
+    bPaint();
+    if (S.mode !== 'transit' || !B.base) return;
+    if (!B.station && !B.autoNear && S.origin && S.origin.lat !== null && S.origin.lng !== null) {
+      B.autoNear = 1;
+      bNear();
+      return;
+    }
+    if (B.station && !B.rows.length && !B.busy && !B.err && !B.tried) {
+      B.tried = 1;
+      bArrivals();
+    }
+  }
+
+  function bSort() {
+    B.rows.sort(function (x, y) {
+      var fx = B.fav[x.routeId] ? 1 : 0, fy = B.fav[y.routeId] ? 1 : 0;
+      if (fx !== fy) return fy - fx;
+      var ex = bEta(x.buses[0]), ey = bEta(y.buses[0]);
+      if (ex === null && ey === null) return 0;
+      if (ex === null) return 1;
+      if (ey === null) return -1;
+      return ex - ey;
+    });
+  }
+
+  function bTake(row) {
+    var pick = bPick(row);
+    var m = bEta(pick);
+    if (m === null) { toast('도착 예정 정보가 없습니다.'); return; }
+    S.wait = Math.max(0, Math.min(180, m));
+    B.fav[row.routeId] = (B.fav[row.routeId] || 0) + 1;
+    bSort();
+    save(); bSave(); render();
+    var extra = '';
+    if (row.seatAware && pick.seats !== null && pick.seats !== undefined && pick.seats >= 0) {
+      extra = pick.seats > 0 ? ' · ' + pick.seats + '석' : ' · 만석';
+    }
+    toast(row.routeName + ' ' + (m === 0 ? '지금 탑승' : m + '분') + ' 대기 반영' + extra);
+  }
+
   /* ---------- events ---------- */
   $('destName').addEventListener('input', function (e) {
     S.name = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
@@ -2319,6 +2735,54 @@
     b.addEventListener('click', function () { openFood(b.dataset.food); });
   });
 
+  /* 실시간 버스 이벤트 */
+  $('busQ').addEventListener('input', function (e) {
+    var v = e.target.value;
+    if (bSearchTimer) clearTimeout(bSearchTimer);
+    bSearchTimer = setTimeout(function () { bFind(v); }, 450);
+  });
+  $('busQ').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (bSearchTimer) clearTimeout(bSearchTimer);
+    bFind(e.target.value);
+    e.target.blur();
+  });
+  $('busNear').addEventListener('click', bNear);
+  $('busRefresh').addEventListener('click', function () { B.tried = 0; bArrivals(); });
+  $('busChange').addEventListener('click', function () {
+    B.station = null; B.rows = []; B.err = ''; B.ts = 0; B.found = []; B.tried = 0; B.noResult = false;
+    bSave(); bPaint(); $('busQ').focus();
+  });
+  $('busSkipFull').addEventListener('change', function (e) {
+    B.skipFull = !!e.target.checked; bSave(); bPaint();
+  });
+  $('busList').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-bus-retry]')) { B.tried = 0; bArrivals(); return; }
+    if (t.closest('[data-bus-more]')) { B.limit = (B.limit || 14) + 20; bPaint(); return; }
+    var btn = t.closest('[data-bus-row]');
+    if (!btn) return;
+    var row = B.rows[+btn.getAttribute('data-bus-row')];
+    if (row) bTake(row);
+  });
+  $('busStations').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest('[data-bus-pick]');
+    if (!btn) return;
+    var i = +btn.getAttribute('data-bus-pick');
+    var list = btn.getAttribute('data-bus-src') === 'found' ? B.found : B.recent;
+    if (list[i]) bSelect(list[i]);
+  });
+  setInterval(function () {
+    if (S.mode !== 'transit' || !B.station || !B.base || B.busy) return;
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - B.ts < 55000) return;
+    bArrivals();
+  }, 15000);
+
   $('saveBtn').addEventListener('click', saveCurrent);
 
   /* ---------- scroll state ---------- */
@@ -2347,6 +2811,7 @@
   })();
 
   /* ---------- boot ---------- */
+  bLoad();
   syncInputs();
   renderRecents();
   renderOriginChips();
@@ -2360,6 +2825,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       render();
+      if (S.mode === 'transit' && B.station && B.base && Date.now() - B.ts > 55000) bArrivals();
       if (wake.want && !wake.sentinel) requestWake();
     }
   });
