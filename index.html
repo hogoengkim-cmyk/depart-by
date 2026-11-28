@@ -184,6 +184,19 @@
   }
   .stepper button:active{background:#eef0f4}
   .stepper span{min-width:52px;text-align:center;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stepper-item[hidden]{display:none}
+
+  /* 환승·배차 대기 (대중교통 전용) */
+  .wait-block[hidden]{display:none}
+  .wait-quick{display:flex;gap:6px;margin-top:8px}
+  .qchip{
+    flex:1 1 0;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);
+    background:#fbfcfe;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);
+    cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .qchip:active{background:#eaf0fb;border-color:#dbe7ff}
+  .mode-hint b{font-weight:700;color:var(--ink-2)}
+  .mode-hint[hidden]{display:none}
 
   /* result */
   .result{position:relative;overflow:hidden}
@@ -239,6 +252,7 @@
   .tl-seg.s1{background:#c3cee0}
   .tl-seg.s2{background:linear-gradient(90deg,#3b82f6,#2563eb)}
   .tl-seg.s3{background:#10b981}
+  .tl-seg.s4{background:#f59e0b}
   .tl-seg[hidden]{display:none}
   .tl-labels{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2px;margin-top:7px}
   .tl-l{min-width:0}
@@ -253,6 +267,8 @@
   .tl-key i::before{content:"";width:8px;height:8px;border-radius:99px;background:#c3cee0}
   .tl-key i.k2::before{background:#2563eb}
   .tl-key i.k3::before{background:#10b981}
+  .tl-key i.k4::before{background:#f59e0b}
+  .tl-key i[hidden]{display:none}
 
   .cells{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
   .cell{background:#f8f9fb;border:1px solid var(--line);border-radius:14px;padding:12px 13px;min-width:0}
@@ -593,6 +609,25 @@
           <button type="button" data-step="buffer" data-dir="1" aria-label="여유시간 늘리기">+</button>
         </div>
       </div>
+      <div class="wait-block" id="waitBlock" hidden>
+        <div class="stepper-item">
+          <div class="stepper-label">
+            <span>환승 · 배차 대기</span>
+            <span class="sl-s">만석·갈아타기 기다리는 시간</span>
+          </div>
+          <div class="stepper">
+            <button type="button" data-step="wait" data-dir="-1" aria-label="환승·배차 대기 줄이기">−</button>
+            <span id="waitVal">15분</span>
+            <button type="button" data-step="wait" data-dir="1" aria-label="환승·배차 대기 늘리기">+</button>
+          </div>
+        </div>
+        <div class="wait-quick">
+          <button class="qchip" type="button" data-wait="set:0">0분</button>
+          <button class="qchip" type="button" data-wait="add:10">+10분</button>
+          <button class="qchip" type="button" data-wait="add:20">+20분</button>
+          <button class="qchip" type="button" data-wait="add:30">+30분</button>
+        </div>
+      </div>
       <div class="stepper-item">
         <div class="stepper-label">
           <span>외출 준비</span>
@@ -605,6 +640,7 @@
         </div>
       </div>
     </div>
+    <p class="mode-hint" id="waitHint" hidden>광역·직행버스 환승 시 <b>만석·배차 대기를 20~30분 이상</b> 넉넉히 잡으세요. 실시간 버스 도착·잔여석은 지도 앱 길찾기에서 확인하세요.</p>
   </section>
 
   <!-- 4. 역산 결과 -->
@@ -629,6 +665,7 @@
       </div>
       <div class="tl-bar">
         <span class="tl-seg s1" id="seg1"></span>
+        <span class="tl-seg s4" id="seg4"></span>
         <span class="tl-seg s2" id="seg2"></span>
         <span class="tl-seg s3" id="seg3"></span>
       </div>
@@ -640,6 +677,7 @@
       </div>
       <div class="tl-key">
         <i>준비 <span id="keyPrep">--</span></i>
+        <i class="k4" id="keyWaitItem" hidden>대기 <span id="keyWait">--</span></i>
         <i class="k2">이동 <span id="keyMove">--</span></i>
         <i class="k3">여유 <span id="keyBuf">--</span></i>
       </div>
@@ -780,9 +818,9 @@
       minutesDef: 60
     },
     transit: {
-      label: '대중교통', travelLabel: '탑승 예상시간', travelHint: '환승과 대기까지 넣은 탑승 시간. 역까지 걷는 시간은 아래 여유로.',
+      label: '대중교통', travelLabel: '탑승 예상시간', travelHint: '타고 가는 시간만 적으세요. 환승·배차 대기는 아래에서 따로 더합니다.',
       byK: 'traffic', byN: 'transit',
-      buf: { label: '역 · 정류장 여유', sub: '역까지 걷고 배차 기다리기', def: 12, step: 2, max: 40 },
+      buf: { label: '역 · 정류장 여유', sub: '정류장·역까지 걷는 시간', def: 12, step: 2, max: 40 },
       minutesDef: 75
     },
     walk: {
@@ -834,6 +872,7 @@
       minutes: { car: 60, transit: 75, walk: 25 },
       buffer: { car: 10, transit: 12, walk: 5 },
       prep: 15,
+      wait: 15,
       sound: true,
       origin: { name: '', addr: '', lat: null, lng: null },
       destGeo: null,
@@ -873,6 +912,7 @@
       MODE_KEYS.forEach(function (k) { base.buffer[k] = num(o.buffer, base.buffer[k], 0, 180); });
     }
     if (typeof o.prep === 'number') base.prep = num(o.prep, base.prep, 0, 180);
+    if (typeof o.wait === 'number') base.wait = num(o.wait, base.wait, 0, 180);
     if (typeof o.sound === 'boolean') base.sound = o.sound;
 
     if (o.origin && typeof o.origin === 'object') {
@@ -926,12 +966,13 @@
     var travel = Math.round(S.minutes[S.mode] || 0);
     var buffer = Math.round(S.buffer[S.mode] || 0);
     var prepMin = Math.round(S.prep);
-    var depart = new Date(t.getTime() - (travel + buffer) * 60000);
-    var arrive = new Date(depart.getTime() + travel * 60000);
+    var waitMin = (S.mode === 'transit') ? Math.round(S.wait || 0) : 0;
+    var depart = new Date(t.getTime() - (travel + waitMin + buffer) * 60000);
+    var arrive = new Date(depart.getTime() + (waitMin + travel) * 60000);
     var prepStart = new Date(depart.getTime() - prepMin * 60000);
     return {
-      target: t, travel: travel, buffer: buffer, prepMin: prepMin, depart: depart,
-      arrive: arrive, prepStart: prepStart, total: travel + buffer + prepMin
+      target: t, travel: travel, buffer: buffer, prepMin: prepMin, wait: waitMin, depart: depart,
+      arrive: arrive, prepStart: prepStart, total: waitMin + travel + buffer + prepMin
     };
   }
 
@@ -973,8 +1014,12 @@
   }
 
   function syncStepUI() {
+    var isTransit = S.mode === 'transit';
     $('bufferVal').textContent = (S.buffer[S.mode] || 0) + '분';
     $('prepVal').textContent = S.prep + '분';
+    $('waitVal').textContent = Math.round(S.wait || 0) + '분';
+    $('waitBlock').hidden = !isTransit;
+    $('waitHint').hidden = !isTransit;
   }
 
   /* ---------- render ---------- */
@@ -1024,8 +1069,9 @@
     $('prepTime').textContent = hhmm(p.prepStart);
     $('departNote').textContent = dayWord(p.depart) + ' · 도착 ' + hhmm(p.target);
     $('prepNote').textContent = '출발 ' + p.prepMin + '분 전';
-    $('formula').textContent = hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분 − 여유 ' +
-      p.buffer + '분 − 준비 ' + p.prepMin + '분 = ' + hhmm(p.prepStart) + ' 준비 시작';
+    $('formula').textContent = hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분' +
+      (p.wait ? ' − 대기 ' + p.wait + '분' : '') + ' − 여유 ' + p.buffer + '분 − 준비 ' + p.prepMin +
+      '분 = ' + hhmm(p.prepStart) + ' 준비 시작';
 
     renderTimeline(p);
 
@@ -1038,7 +1084,7 @@
     $('countLabel').textContent = passedDepart ? '출발 시각 경과' : '출발까지 남은 시간';
     count.textContent = (passedDepart ? '+' : '') + fmtDur(remain);
 
-    var arriveNow = hhmm(new Date(now.getTime() + (p.travel + p.buffer) * 60000));
+    var arriveNow = hhmm(new Date(now.getTime() + (p.travel + p.wait + p.buffer) * 60000));
     if (passedTarget) {
       $('countSub').innerHTML = '도착 목표 <b>' + hhmm(p.target) + '</b>이 지났습니다 · 지금 출발하면 ' + arriveNow + ' 도착';
       setBadge(badge, 'danger', '지각 위험');
@@ -1076,8 +1122,9 @@
   }
 
   function renderTimeline(p) {
-    var total = Math.max(1, p.prepMin + p.travel + p.buffer);
+    var total = Math.max(1, p.prepMin + p.wait + p.travel + p.buffer);
     setSeg($('seg1'), p.prepMin, total);
+    setSeg($('seg4'), p.wait, total);
     setSeg($('seg2'), p.travel, total);
     setSeg($('seg3'), p.buffer, total);
     $('tl0').textContent = hhmm(p.prepStart);
@@ -1085,6 +1132,8 @@
     $('tl2').textContent = hhmm(p.arrive);
     $('tl3').textContent = hhmm(p.target);
     $('keyPrep').textContent = p.prepMin + '분';
+    $('keyWait').textContent = p.wait + '분';
+    $('keyWaitItem').hidden = !p.wait;
     $('keyMove').textContent = p.travel + '분';
     $('keyBuf').textContent = p.buffer + '분';
     updateMarker(p, new Date());
@@ -1677,6 +1726,14 @@
     var dName = (S.name || '').trim() || (S.addr || '').trim();
     var route = $('mapRoute');
     var state = $('mapState');
+    var mh = $('mapHint');
+    if (mh) {
+      if (S.mode === 'transit') {
+        mh.innerHTML = '<b>실시간 버스 도착·잔여석 확인</b>은 카카오맵·네이버지도 대중교통 길찾기에서 바로 보입니다. 만석·배차 대기는 넉넉히 잡으세요.';
+      } else {
+        mh.innerHTML = '출발지와 도착지 위치를 확인해 <b>출발지 → 도착지</b> 경로로 바로 엽니다.';
+      }
+    }
 
     if (!dName) {
       route.innerHTML = '<span class="rl-o">도착지를 입력하세요</span>';
@@ -1909,6 +1966,7 @@
       '현관 출발: ' + hhmm(p.depart),
       '준비 시작: ' + hhmm(p.prepStart),
       '이동: ' + M.label + ' ' + p.travel + '분',
+      (p.wait ? '환승·배차 대기: ' + p.wait + '분' : ''),
       M.buf.label + ': ' + p.buffer + '분',
       '외출 준비: ' + p.prepMin + '분',
       (S.origin.name ? '출발지: ' + S.origin.name : '출발지: 현재 위치'),
@@ -1920,7 +1978,7 @@
     var oc = originCoords(), dc = destCoords();
     var geo = (oc && dc) ? ('GEO:' + oc.lat + ';' + oc.lng) : '';
 
-    var uidStr = 'departby-' + uidHash(name + '|' + S.date + '|' + S.time + '|' + S.mode + '|' + p.travel + '|' + p.buffer) + '@depart-by.local';
+    var uidStr = 'departby-' + uidHash(name + '|' + S.date + '|' + S.time + '|' + S.mode + '|' + p.travel + '|' + p.wait + '|' + p.buffer) + '@depart-by.local';
     var L = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -2218,10 +2276,22 @@
       if (k === 'buffer') {
         var M = MODES[S.mode];
         S.buffer[S.mode] = Math.max(0, Math.min(M.buf.max, Math.round(S.buffer[S.mode] + d * M.buf.step)));
+      } else if (k === 'wait') {
+        S.wait = Math.max(0, Math.min(180, Math.round((S.wait || 0) + d * 5)));
       } else {
         S.prep = Math.max(0, Math.min(180, Math.round(S.prep + d * 5)));
       }
       save(); syncStepUI(); render();
+    });
+  });
+
+  document.querySelectorAll('[data-wait]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = String(b.dataset.wait).split(':'), how = p[0], val = +p[1];
+      S.wait = how === 'set' ? val : Math.min(180, Math.round((S.wait || 0) + val));
+      save(); syncStepUI(); render();
+      var pp = plan();
+      toast('환승·배차 대기 ' + Math.round(S.wait) + '분' + (pp ? ' · 출발 ' + hhmm(pp.depart) : ''));
     });
   });
 
