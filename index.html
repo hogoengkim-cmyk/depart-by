@@ -140,6 +140,27 @@
   }
   .chip:active{background:#f3f4f7}
 
+  /* .ics 일정 불러오기 */
+  .ics-row{margin-top:11px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+  .ics-btn{
+    display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 13px;border-radius:11px;
+    border:1px dashed #c9d3e4;background:#fbfcfe;font-size:12.5px;font-weight:700;color:var(--ink-2);
+    letter-spacing:-.01em;cursor:pointer;
+  }
+  .ics-btn:active{background:#f1f3f8}
+  .ics-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .ics-note{font-size:11px;color:var(--muted);line-height:1.4;padding-left:2px}
+  .ics-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .ics-list[hidden]{display:none}
+  .ics-item{
+    display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px 12px;
+    border-radius:11px;border:1px solid var(--line);background:#fff;font-family:inherit;cursor:pointer;
+  }
+  .ics-item:active{background:#f5f7fa}
+  .ics-item b{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+  .ics-item span{font-size:11.5px;color:var(--muted);line-height:1.4}
+  .ics-item i{font-style:normal;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
   /* origin chips */
   .ochips{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding:1px 1px 3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .ochips::-webkit-scrollbar{display:none}
@@ -565,11 +586,11 @@
 
     <div class="field">
       <label for="destName">목적지</label>
-      <input id="destName" type="text" placeholder="예: 코너원스마트타워 1205호" autocomplete="off" />
+      <input id="destName" type="text" placeholder="예: 서울시청" autocomplete="off" />
     </div>
     <div class="field">
       <label for="destAddr">주소 <em>· 지도 검색에 사용</em></label>
-      <input id="destAddr" type="text" placeholder="예: 경기 화성시 동탄구 동탄영천로 131" autocomplete="off" />
+      <input id="destAddr" type="text" placeholder="예: 서울특별시 중구 세종대로 110" autocomplete="off" />
     </div>
     <div class="row2">
       <div class="field">
@@ -583,14 +604,21 @@
     </div>
 
     <div class="when">
-      <i class="w-dot"></i><b id="whenText">11월 28일(토) 오후 3:00</b><span>도착</span>
+      <i class="w-dot"></i><b id="whenText">—</b><span>도착</span>
     </div>
 
     <div class="chips">
-      <button class="chip" type="button" data-quick="today15">오늘 15:00</button>
+      <button class="chip" type="button" data-quick="m30">+30분</button>
       <button class="chip" type="button" data-quick="p1">+1시간</button>
       <button class="chip" type="button" data-quick="p2">+2시간</button>
     </div>
+
+    <div class="ics-row">
+      <label class="ics-btn" for="icsFile">📅 일정(.ics) 불러오기</label>
+      <input class="ics-input" id="icsFile" type="file" accept=".ics,text/calendar" aria-label="캘린더 .ics 일정 파일 불러오기" />
+      <span class="ics-note">캘린더에서 내보낸 .ics로 목적지·날짜·시각을 한 번에 채웁니다</span>
+    </div>
+    <div class="ics-list" id="icsList" hidden></div>
   </section>
 
   <div class="swap-row">
@@ -609,7 +637,7 @@
     <div class="field" style="margin-bottom:0">
       <label for="originName">출발지 주소·장소</label>
       <div class="input-wrap">
-        <input id="originName" type="text" placeholder="예: 대방동9길" autocomplete="off" />
+        <input id="originName" type="text" placeholder="예: 서울역" autocomplete="off" />
         <button class="in-btn" type="button" id="locBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21"/><circle cx="12" cy="12" r="7.6" opacity=".55"/></svg>
           <span id="locBtnTxt">현재 위치</span>
@@ -617,7 +645,7 @@
       </div>
     </div>
     <div class="ochips" id="originChips" hidden></div>
-    <p class="hint" id="originHint">입력하면 지도 앱 길찾기가 이곳에서 출발합니다. 비워두면 지도 앱이 현재 위치를 씁니다.</p>
+    <p class="hint" id="originHint">비워두면 <b>현재 위치</b>에서 출발하는 것으로 계산합니다. <b>현재 위치</b>를 누르면 좌표·주소를 바로 잡습니다.</p>
   </section>
 
   <!-- 2-1. 날씨 -->
@@ -652,9 +680,9 @@
     <div class="travel">
       <div class="travel-head">
         <span class="lbl" id="travelLbl">운전 예상시간</span>
-        <span class="travel-val"><input id="travelNum" type="number" inputmode="numeric" min="0" max="600" step="5" value="60" aria-label="예상 이동시간(분)" /><em>분</em></span>
+        <span class="travel-val"><input id="travelNum" type="number" inputmode="numeric" min="0" max="600" step="5" value="30" aria-label="예상 이동시간(분)" /><em>분</em></span>
       </div>
-      <input id="travelRange" type="range" min="0" max="180" step="5" value="60" aria-label="예상 이동시간 슬라이더" />
+      <input id="travelRange" type="range" min="0" max="180" step="5" value="30" aria-label="예상 이동시간 슬라이더" />
       <div class="range-ends"><span>0분</span><span>180분</span></div>
       <p class="mode-hint" id="travelHint"></p>
     </div>
@@ -723,7 +751,7 @@
     </div>
 
     <div class="bus-search">
-      <input id="busQ" type="search" inputmode="search" autocomplete="off" placeholder="정류장 이름·번호 (예: 동탄역)" aria-label="정류장 검색" />
+      <input id="busQ" type="search" inputmode="search" autocomplete="off" placeholder="정류장 이름·번호 (예: 시청앞)" aria-label="정류장 검색" />
       <button type="button" id="busNear">주변</button>
     </div>
     <div class="bus-chips" id="busStations" hidden></div>
@@ -899,8 +927,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function pad2(n) { return String(n).padStart(2, '0'); }
 
-  var KEY = 'departby.v2';
-  var OLD_KEY = 'departby.v1';
+  var KEY = 'departby.v3';
   var GEO_KEY = 'departby.geo.v2';
 
   var MODES = {
@@ -908,7 +935,7 @@
       label: '자동차', travelLabel: '운전 예상시간', travelHint: '정체와 신호 대기까지 넣은 운전 시간을 적으세요.',
       byK: 'car', byN: 'car',
       buf: { label: '주차 · 진입 여유', sub: '주차하고 건물 들어가기까지', def: 10, step: 5, max: 60 },
-      minutesDef: 60
+      minutesDef: 30
     },
     transit: {
       label: '대중교통', travelLabel: '탑승 예상시간', travelHint: '타고 가는 시간만 적으세요. 환승·배차 대기는 아래에서 따로 더합니다.',
@@ -956,32 +983,31 @@
 
   /* ---------- state ---------- */
   function defaults() {
+    /* 범용 초기 상태: 목적지는 빈칸, 도착 목표는 지금부터 1시간 30분 뒤(5분 단위) */
+    var t0 = new Date(Date.now() + 90 * 60000);
+    t0.setMinutes(Math.floor(t0.getMinutes() / 5) * 5, 0, 0);
     var base = {
-      name: '코너원스마트타워 1205호',
-      addr: '경기 화성시 동탄구 동탄영천로 131',
-      date: todayISO(),
-      time: '15:00',
+      name: '',
+      addr: '',
+      date: todayISO(t0),
+      time: hhmm(t0),
       mode: 'car',
-      minutes: { car: 60, transit: 75, walk: 25 },
+      minutes: { car: 30, transit: 75, walk: 25 },
       buffer: { car: 10, transit: 12, walk: 5 },
       prep: 15,
-      wait: 15,
+      wait: 0,
       sound: true,
       origin: { name: '', addr: '', lat: null, lng: null },
       destGeo: null,
       recentOrigins: [],
       recents: []
     };
-    if (base.time <= hhmm(new Date())) {
-      var t = new Date(); t.setDate(t.getDate() + 1);
-      base.date = todayISO(t);
-    }
     return base;
   }
 
   function load() {
     var base = defaults(), raw = null;
-    try { raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) {}
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
     if (!raw) return base;
     var o; try { o = JSON.parse(raw); } catch (e) { return base; }
     if (!o || typeof o !== 'object') return base;
@@ -1484,7 +1510,7 @@
 
     var t = addr.split(' ').filter(Boolean);
     if (t.length) {
-      // '동탄구' 같은 구·군 토큰이 들어가면 OSM 검색이 빗나가므로 빼본다
+      // '○○구' 같은 구·군 토큰이 들어가면 OSM 검색이 빗나가므로 빼본다
       var noGu = t.filter(function (x) { return !/(구|군)$/.test(x); });
       var noProv = (t.length > 1 && /(도|특별시|광역시)$/.test(t[0])) ? t.slice(1) : t.slice();
       var both = (noGu.length > 1 && /(도|특별시|광역시)$/.test(noGu[0])) ? noGu.slice(1) : noGu.slice();
@@ -1687,7 +1713,14 @@
     var card = $('wxCard');
     if (!card) return;
     var oc = originCoords(), dc = destCoords();
-    if (!oc && !dc) { card.hidden = true; wxState.key = ''; return; }
+    if (!oc && !dc) {
+      /* 목적지도 현재 위치도 없으면 카드에 안내만 남긴다(계산은 목적지 없이도 동작). */
+      card.hidden = false; wxState.key = '';
+      $('wxState').textContent = '—';
+      $('wxRows').innerHTML = '<div class="hint" style="margin:2px 0 0">목적지를 입력하면 도착지 날씨가 표시됩니다</div>';
+      $('wxChips').hidden = true;
+      return;
+    }
     var w = weatherWhen();
     var key = (oc ? wxKey(oc.lat, oc.lng) + '@' + wxStamp(w.dep) : '-') + '|' +
       (dc ? wxKey(dc.lat, dc.lng) + '@' + wxStamp(w.arr) : '-');
@@ -1837,7 +1870,7 @@
     }
 
     if (!dName) {
-      route.innerHTML = '<span class="rl-o">도착지를 입력하세요</span>';
+      route.innerHTML = '<span class="rl-o">목적지를 입력하면 표시됩니다</span>';
       state.textContent = '대기'; state.className = 'card-side';
       return;
     }
@@ -1903,7 +1936,7 @@
     var el = $('foodArea');
     if (!el) return;
     var area = foodAreaLabel();
-    el.textContent = area || '목적지를 입력하세요';
+    el.textContent = area || '목적지를 입력하면 표시됩니다';
   }
 
   function openFood(word) {
@@ -2629,24 +2662,143 @@
     toast(row.routeName + ' ' + (m === 0 ? '지금 탑승' : m + '분') + ' 대기 반영' + extra);
   }
 
+  /* ---------- 일정(.ics) 불러오기 ---------- */
+  var icsEvents = [];
+
+  /* 접힌 줄(CRLF + 공백/탭) 펴기 */
+  function icsUnfold(t) { return String(t).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, ''); }
+
+  /* \, \; \\ \n 이스케이프 해제 */
+  function icsUnescape(v) {
+    return String(v)
+      .replace(/\\[nN]/g, '\n')
+      .replace(/\\,/g, ',')
+      .replace(/\\;/g, ';')
+      .replace(/\\\\/g, '\\');
+  }
+
+  /* DTSTART/DTEND → KST 기준 {date, time, allDay}
+     - '...Z'(UTC)는 KST(+9)로 옮긴다
+     - TZID=Asia/Seoul 이거나 시간대 없는 로컬 표기는 적힌 시각을 그대로 쓴다 */
+  function icsStamp(prop) {
+    if (!prop) return null;
+    var m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?(Z)?$/.exec(String(prop.value || '').trim());
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], da = +m[3], hh = m[4] ? +m[4] : 0, mi = m[5] ? +m[5] : 0;
+    var allDay = !m[4];
+    if (m[7]) {
+      var k = new Date(Date.UTC(y, mo - 1, da, hh, mi) + 9 * 3600000);
+      return {
+        date: k.getUTCFullYear() + '-' + pad2(k.getUTCMonth() + 1) + '-' + pad2(k.getUTCDate()),
+        time: pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes()),
+        allDay: false
+      };
+    }
+    return {
+      date: y + '-' + pad2(mo) + '-' + pad2(da),
+      time: pad2(hh) + ':' + pad2(mi),
+      allDay: allDay
+    };
+  }
+
+  function icsParse(text) {
+    var lines = icsUnfold(text || '').split('\n');
+    var blocks = [], cur = null, i, ln, m;
+    for (i = 0; i < lines.length; i++) {
+      ln = lines[i].replace(/\r$/, '');
+      if (/^BEGIN:VEVENT/i.test(ln)) { cur = {}; continue; }
+      if (/^END:VEVENT/i.test(ln)) { if (cur) blocks.push(cur); cur = null; continue; }
+      if (!cur) continue;
+      m = /^([A-Za-z0-9\-\.]+)((?:;[^:]*)?):([\s\S]*)$/.exec(ln);
+      if (!m) continue;
+      var key = m[1].toUpperCase();
+      if (cur[key]) continue;               /* 같은 속성이 여러 번이면 첫 값 */
+      cur[key] = { value: m[3], params: m[2] || '' };
+    }
+
+    var evs = [];
+    blocks.forEach(function (b) {
+      var st = icsStamp(b.DTSTART);
+      if (!st) return;
+      evs.push({
+        name: icsUnescape(b.SUMMARY ? b.SUMMARY.value : '').replace(/\s+/g, ' ').trim(),
+        place: icsUnescape(b.LOCATION ? b.LOCATION.value : '').replace(/\s+/g, ' ').trim(),
+        date: st.date,
+        time: st.allDay ? '' : st.time,
+        allDay: st.allDay,
+        at: new Date(st.date + 'T' + (st.allDay ? '00:00' : st.time) + ':00').getTime()
+      });
+    });
+
+    /* 다가오는 일정 먼저(가까운 순), 지난 일정은 뒤에 최근 순 */
+    var edge = Date.now() - 6 * 3600000;
+    var up = evs.filter(function (e) { return e.at >= edge; }).sort(function (a, b) { return a.at - b.at; });
+    var past = evs.filter(function (e) { return e.at < edge; }).sort(function (a, b) { return b.at - a.at; });
+    return up.concat(past).slice(0, 8);
+  }
+
+  function icsWhenLabel(e) {
+    var d = new Date(e.at);
+    return kDate(d) + (e.allDay ? ' 종일' : ' ' + kTime(d));
+  }
+
+  function icsApply(e) {
+    S.name = e.name || '';
+    S.addr = e.place || '';          /* LOCATION이 없으면 주소는 비워 두고 직접 채우게 둔다 */
+    S.date = e.date;
+    if (e.time) S.time = e.time;     /* 종일 일정은 지금 도착 시각을 그대로 둔다 */
+    S.destGeo = null;
+    $('icsList').hidden = true;
+    icsEvents = [];
+    save();
+    syncInputs();
+    render();
+    primeGeo();
+    toast('일정 적용 · ' + icsWhenLabel(e) + ' ' + ((S.name || '').trim() || '목적지'));
+  }
+
+  function icsLoad(file) {
+    if (!file) return;
+    var done = function (text) {
+      var evs = [];
+      try { evs = icsParse(text); } catch (err) { evs = []; }
+      if (!evs.length) { toast('.ics 파일에서 일정을 찾지 못했습니다'); return; }
+      if (evs.length === 1) { icsApply(evs[0]); return; }
+      icsEvents = evs;
+      $('icsList').innerHTML = evs.map(function (e, i) {
+        return '<button class="ics-item" type="button" data-ics="' + i + '">' +
+          '<b>' + esc(e.name || '이름 없는 일정') + '</b>' +
+          '<span><i>' + esc(icsWhenLabel(e)) + '</i>' + (e.place ? ' · ' + esc(e.place) : '') + '</span>' +
+          '</button>';
+      }).join('');
+      $('icsList').hidden = false;
+      toast('일정 ' + evs.length + '개 · 도착 목표로 쓸 일정을 누르세요');
+    };
+    if (file.text) {
+      file.text().then(done, function () { toast('.ics 파일을 읽지 못했습니다'); });
+    } else {
+      var r = new FileReader();
+      r.onload = function () { done(String(r.result || '')); };
+      r.onerror = function () { toast('.ics 파일을 읽지 못했습니다'); };
+      r.readAsText(file, 'utf-8');
+    }
+  }
+
   /* ---------- 초기화 ---------- */
   /* 입력값·설정을 기본값으로 되돌린다. 도착 목표는 '지금부터 1시간 30분 뒤'(5분 단위). */
   function resetAll() {
     var keepRecents = Array.isArray(S.recents) ? S.recents.slice(0, 8) : [];
     var keepOrigins = Array.isArray(S.recentOrigins) ? S.recentOrigins.slice(0, 5) : [];
 
-    var base = defaults();
-    var t = new Date(Date.now() + 90 * 60000);
-    t.setMinutes(Math.floor(t.getMinutes() / 5) * 5, 0, 0);
-    base.date = todayISO(t);
-    base.time = hhmm(t);
+    var base = defaults();          /* 목적지 빈칸 · 오늘 +1시간 30분(5분 단위) · 대기 0분 */
     base.origin = { name: '', addr: '', lat: null, lng: null };
-    base.wait = 0;
     base.destGeo = null;
     base.recents = keepRecents;
     base.recentOrigins = keepOrigins;
 
     S = base;
+    icsEvents = [];
+    $('icsList').hidden = true; $('icsList').innerHTML = '';
     save();
 
     /* 실시간 버스: 선택한 정류장·검색 결과만 비우고 즐겨찾기·최근 정류장 목록은 남긴다 */
@@ -2667,6 +2819,20 @@
 
   /* ---------- events ---------- */
   $('resetBtn').addEventListener('click', resetAll);
+
+  $('icsFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) icsLoad(f);
+    e.target.value = '';
+  });
+  $('icsList').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-ics]');
+    if (!b) return;
+    var ev = icsEvents[+b.getAttribute('data-ics')];
+    if (ev) icsApply(ev);
+  });
 
   $('destName').addEventListener('input', function (e) {
     S.name = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
@@ -2716,12 +2882,10 @@
   document.querySelectorAll('[data-quick]').forEach(function (b) {
     b.addEventListener('click', function () {
       var now = new Date();
-      if (b.dataset.quick === 'today15') { S.date = todayISO(now); S.time = '15:00'; }
-      else {
-        var add = b.dataset.quick === 'p1' ? 60 : 120;
-        var t = new Date(now.getTime() + add * 60000);
-        S.date = todayISO(t); S.time = hhmm(t);
-      }
+      var q = b.dataset.quick;
+      var add = q === 'm30' ? 30 : (q === 'p1' ? 60 : 120);
+      var t = new Date(now.getTime() + add * 60000);
+      S.date = todayISO(t); S.time = hhmm(t);
       save(); syncInputs(); render();
       toast('도착 목표를 ' + S.time + '로 바꿨습니다.');
     });
@@ -2874,6 +3038,17 @@
     } catch (e) {}
   })();
 
+  /* 이미 위치 권한을 허용한 브라우저라면 묻지 않고 현재 위치를 출발지로 잡아둔다 */
+  function autoLocateIfGranted() {
+    if (!navigator.geolocation || !navigator.permissions || !navigator.permissions.query) return;
+    if ((S.origin.name || '').trim() || originCoords()) return;
+    try {
+      navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
+        if (st.state === 'granted' && !locating) locateMe();
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   /* ---------- boot ---------- */
   bLoad();
   syncInputs();
@@ -2883,6 +3058,7 @@
   updateNotif();
   updateWakeUI();
   primeGeo();
+  autoLocateIfGranted();
   tick();
   setInterval(tick, 500);
 
