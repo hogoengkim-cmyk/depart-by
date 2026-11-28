@@ -53,6 +53,18 @@
   h1{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.035em;margin:8px 0 6px}
   .sub{font-size:13px;line-height:1.55;color:var(--ink-2);margin:0;letter-spacing:-.01em}
   .sub b{font-weight:600;color:var(--ink)}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+  .reset-btn{
+    display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px 0 11px;border-radius:999px;
+    border:1px solid #d7dde8;background:#fff;color:var(--ink-2);
+    font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:-.01em;line-height:1;
+    box-shadow:0 2px 6px -4px rgba(16,24,40,.5);cursor:pointer;flex:0 0 auto;
+    transition:transform .08s,background .12s,border-color .12s;
+  }
+  .reset-btn svg{width:14px;height:14px;color:var(--accent)}
+  .reset-btn:hover{background:#fbfcfe;border-color:#c3cbd9}
+  .reset-btn:active{transform:scale(.96);background:#f1f3f7}
+  .reset-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   /* ---------- card ---------- */
   .card{
@@ -194,6 +206,7 @@
     background:#fbfcfe;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);
     cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums;
   }
+  .qchip.active{background:var(--accent-soft);border-color:#bcd0f7;color:var(--accent-ink);box-shadow:0 0 0 1px rgba(37,99,235,.10) inset}
   .qchip:active{background:#eaf0fb;border-color:#dbe7ff}
   .mode-hint b{font-weight:700;color:var(--ink-2)}
   .mode-hint[hidden]{display:none}
@@ -532,7 +545,13 @@
 <div class="app">
 
   <header class="top">
-    <div class="eyebrow">DEPART BY</div>
+    <div class="top-row">
+      <div class="eyebrow">DEPART BY</div>
+      <button class="reset-btn" type="button" id="resetBtn" aria-label="입력값과 설정을 처음 상태로 초기화">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.3"/><path d="M4.7 4.9v4.3h4.3"/></svg>
+        초기화
+      </button>
+    </div>
     <h1>출발 역산</h1>
     <p class="sub">도착 시각에서 이동·여유·준비 시간을 거꾸로 빼서<br />현관 출발과 준비 시작 시각을 계산합니다.</p>
   </header>
@@ -668,9 +687,9 @@
         </div>
         <div class="wait-quick">
           <button class="qchip" type="button" data-wait="set:0">0분</button>
-          <button class="qchip" type="button" data-wait="add:10">+10분</button>
-          <button class="qchip" type="button" data-wait="add:20">+20분</button>
-          <button class="qchip" type="button" data-wait="add:30">+30분</button>
+          <button class="qchip" type="button" data-wait="set:10">10분</button>
+          <button class="qchip" type="button" data-wait="set:20">20분</button>
+          <button class="qchip" type="button" data-wait="set:30">30분</button>
         </div>
       </div>
       <div class="stepper-item">
@@ -1089,11 +1108,18 @@
 
   function syncStepUI() {
     var isTransit = S.mode === 'transit';
+    var waitNow = Math.round(S.wait || 0);
     $('bufferVal').textContent = (S.buffer[S.mode] || 0) + '분';
     $('prepVal').textContent = S.prep + '분';
-    $('waitVal').textContent = Math.round(S.wait || 0) + '분';
+    $('waitVal').textContent = waitNow + '분';
     $('waitBlock').hidden = !isTransit;
     $('waitHint').hidden = !isTransit;
+    /* 0·10·20·30분 칩은 '고정 선택' — 현재 값과 같은 칩만 활성 */
+    var chips = document.querySelectorAll('[data-wait]');
+    for (var i = 0; i < chips.length; i++) {
+      var v = +String(chips[i].getAttribute('data-wait')).split(':')[1];
+      chips[i].classList.toggle('active', v === waitNow);
+    }
   }
 
   /* ---------- render ---------- */
@@ -2603,7 +2629,45 @@
     toast(row.routeName + ' ' + (m === 0 ? '지금 탑승' : m + '분') + ' 대기 반영' + extra);
   }
 
+  /* ---------- 초기화 ---------- */
+  /* 입력값·설정을 기본값으로 되돌린다. 도착 목표는 '지금부터 1시간 30분 뒤'(5분 단위). */
+  function resetAll() {
+    var keepRecents = Array.isArray(S.recents) ? S.recents.slice(0, 8) : [];
+    var keepOrigins = Array.isArray(S.recentOrigins) ? S.recentOrigins.slice(0, 5) : [];
+
+    var base = defaults();
+    var t = new Date(Date.now() + 90 * 60000);
+    t.setMinutes(Math.floor(t.getMinutes() / 5) * 5, 0, 0);
+    base.date = todayISO(t);
+    base.time = hhmm(t);
+    base.origin = { name: '', addr: '', lat: null, lng: null };
+    base.wait = 0;
+    base.destGeo = null;
+    base.recents = keepRecents;
+    base.recentOrigins = keepOrigins;
+
+    S = base;
+    save();
+
+    /* 실시간 버스: 선택한 정류장·검색 결과만 비우고 즐겨찾기·최근 정류장 목록은 남긴다 */
+    B.station = null; B.rows = []; B.found = []; B.heads = {}; B.ts = 0;
+    B.err = ''; B.noResult = false; B.tried = 0; B.busy = false; B.searching = false;
+    bSave(); bPaint();
+
+    syncInputs();
+    renderRecents();
+    renderOriginChips();
+    render();
+
+    alarmKey = ''; fired.prep = false; fired.depart = false;
+    primeGeo();
+
+    toast('초기화했습니다');
+  }
+
   /* ---------- events ---------- */
+  $('resetBtn').addEventListener('click', resetAll);
+
   $('destName').addEventListener('input', function (e) {
     S.name = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
   });
@@ -2703,8 +2767,8 @@
 
   document.querySelectorAll('[data-wait]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var p = String(b.dataset.wait).split(':'), how = p[0], val = +p[1];
-      S.wait = how === 'set' ? val : Math.min(180, Math.round((S.wait || 0) + val));
+      var val = +String(b.dataset.wait).split(':')[1] || 0;
+      S.wait = Math.max(0, Math.min(180, val));
       save(); syncStepUI(); render();
       var pp = plan();
       toast('환승·배차 대기 ' + Math.round(S.wait) + '분' + (pp ? ' · 출발 ' + hhmm(pp.depart) : ''));
