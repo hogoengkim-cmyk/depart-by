@@ -270,6 +270,40 @@
     font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums;
   }
 
+  /* weather */
+  .wx-card[hidden]{display:none}
+  .wx-rows{display:grid;gap:7px}
+  .wx-row{
+    display:flex;align-items:center;gap:10px;min-width:0;
+    border:1px solid var(--line);border-radius:13px;background:#fbfcfe;padding:9px 12px;
+  }
+  .wx-ico{flex:0 0 auto;width:25px;font-size:20px;line-height:1;text-align:center}
+  .wx-main{flex:1;min-width:0}
+  .wx-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .wx-tag{
+    flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.02em;color:#7c8494;
+    background:#eef0f4;border-radius:5px;padding:2px 5px;line-height:1.25;
+  }
+  .wx-tag.d{background:var(--accent-soft);color:var(--accent-ink)}
+  .wx-place{
+    min-width:0;font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .wx-sub{
+    font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .wx-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+  .wx-temp{font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .wx-when{font-size:10px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .wx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .wx-chips[hidden]{display:none}
+  .wx-chip{
+    display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;line-height:1.2;
+    color:#92400e;background:var(--warn-soft);border:1px solid #fed7aa;border-radius:999px;padding:5px 10px;
+  }
+  .wx-chip.snow{color:#1e40af;background:#eff6ff;border-color:#bfdbfe}
+
   /* share */
   .share{margin-top:14px;position:relative;z-index:1}
   .share-preview{
@@ -491,6 +525,16 @@
     </div>
     <div class="ochips" id="originChips" hidden></div>
     <p class="hint" id="originHint">입력하면 지도 앱 길찾기가 이곳에서 출발합니다. 비워두면 지도 앱이 현재 위치를 씁니다.</p>
+  </section>
+
+  <!-- 2-1. 날씨 -->
+  <section class="card wx-card" id="wxCard" hidden>
+    <div class="card-h">
+      <span class="card-t">날씨 · 기온</span>
+      <span class="card-side" id="wxState">Open-Meteo</span>
+    </div>
+    <div class="wx-rows" id="wxRows" aria-live="polite"></div>
+    <div class="wx-chips" id="wxChips" hidden></div>
   </section>
 
   <!-- 3. 이동·준비 -->
@@ -912,6 +956,7 @@
     renderMapBlock();
     renderSharePreview(p);
     renderOriginSide();
+    renderWeather();
 
     var badge = $('statusBadge');
     var count = $('countDown');
@@ -1317,7 +1362,7 @@
     if (!q) { S.destGeo = null; return Promise.resolve(null); }
     if (destCoords()) return Promise.resolve(destCoords());
     return geocodeAny(destQueries()).then(function (g) {
-      if (g) { S.destGeo = { lat: g.lat, lng: g.lng, q: q }; save(); renderMapBlock(); }
+      if (g) { S.destGeo = { lat: g.lat, lng: g.lng, q: q }; save(); renderMapBlock(); renderWeather(); }
       return g ? { lat: g.lat, lng: g.lng } : null;
     });
   }
@@ -1329,7 +1374,7 @@
     return geocodeAny(originQueries()).then(function (g) {
       if (g) {
         S.origin.lat = g.lat; S.origin.lng = g.lng; save();
-        renderOriginSide(); renderMapBlock();
+        renderOriginSide(); renderMapBlock(); renderWeather();
         if (document.activeElement !== $('originName')) addRecentOrigin();
       }
       return g ? { lat: g.lat, lng: g.lng } : null;
@@ -1343,8 +1388,224 @@
     ensureDestCoords().then(function () {
       if ((S.origin.name || '').trim() && !originCoords()) return ensureOriginCoords();
       return null;
-    }).then(function () { geoBusy = false; renderMapBlock(); renderOriginSide(); })
+    }).then(function () { geoBusy = false; renderMapBlock(); renderOriginSide(); renderWeather(); })
       .catch(function () { geoBusy = false; });
+  }
+
+  /* ---------- weather (Open-Meteo · 키 없이 CORS 직접 호출) ---------- */
+  var WX_CODES = {
+    0: ['맑음', '☀️', 'clear'],
+    1: ['대체로 맑음', '🌤️', 'clear'],
+    2: ['구름 조금', '⛅', 'cloud'],
+    3: ['흐림', '☁️', 'cloud'],
+    45: ['안개', '🌫️', 'fog'],
+    48: ['서리 안개', '🌫️', 'fog'],
+    51: ['약한 이슬비', '🌦️', 'rain'],
+    53: ['이슬비', '🌦️', 'rain'],
+    55: ['진한 이슬비', '🌧️', 'rain'],
+    56: ['어는 이슬비', '🌧️', 'rain'],
+    57: ['어는 이슬비', '🌧️', 'rain'],
+    61: ['약한 비', '🌧️', 'rain'],
+    63: ['비', '🌧️', 'rain'],
+    65: ['강한 비', '🌧️', 'rain'],
+    66: ['어는 비', '🌧️', 'rain'],
+    67: ['어는 비', '🌧️', 'rain'],
+    71: ['약한 눈', '🌨️', 'snow'],
+    73: ['눈', '🌨️', 'snow'],
+    75: ['많은 눈', '🌨️', 'snow'],
+    77: ['싸락눈', '🌨️', 'snow'],
+    80: ['약한 소나기', '🌦️', 'rain'],
+    81: ['소나기', '🌧️', 'rain'],
+    82: ['강한 소나기', '🌧️', 'rain'],
+    85: ['소낙눈', '🌨️', 'snow'],
+    86: ['많은 소낙눈', '🌨️', 'snow'],
+    95: ['천둥번개', '⛈️', 'storm'],
+    96: ['천둥번개 · 우박', '⛈️', 'storm'],
+    99: ['천둥번개 · 우박', '⛈️', 'storm']
+  };
+  var wxState = { key: '', busy: false, data: {}, retryAt: 0 };
+  var wxCache = {}, wxInFlight = {};
+
+  function wxNight(d) { var h = d.getHours(); return h < 6 || h >= 19; }
+
+  function wxInfo(code, night) {
+    var m = WX_CODES[code];
+    if (!m) return ['—', '🌡️', 'na'];
+    var icon = m[1];
+    if (night && (code === 0 || code === 1)) icon = '🌙';
+    else if (night && code === 2) icon = '☁️';
+    return [m[0], icon, m[2]];
+  }
+
+  function wxKey(lat, lng) {
+    return (+lat).toFixed(3) + ',' + (+lng).toFixed(3);
+  }
+
+  /* 응답의 시간별 배열을 한 번만 풀어 캐시하고, 시각은 그때그때 골라 쓴다. */
+  function wxSeries(j) {
+    if (!j || !j.hourly || !j.hourly.time || !j.hourly.time.length) return null;
+    var h = j.hourly, n = h.time.length, ts = new Array(n);
+    for (var i = 0; i < n; i++) ts[i] = new Date(String(h.time[i]).replace(' ', 'T') + '+09:00').getTime();
+    return { ts: ts, temp: h.temperature_2m || [], code: h.weather_code || [], pop: h.precipitation_probability || [] };
+  }
+
+  /* 목표 시각과 가장 가까운 정시를 고른다. 예보 범위 밖이면 {range:1}. */
+  function wxPick(s, when) {
+    if (!s || !s.ts) return null;
+    var best = -1, bd = Infinity;
+    for (var i = 0; i < s.ts.length; i++) {
+      if (!isFinite(s.ts[i])) continue;
+      var d = Math.abs(s.ts[i] - when.getTime());
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best < 0) return null;
+    if (bd > 100 * 60000) return { range: 1 };
+    var tk = s.temp[best], ck = s.code[best], pk = s.pop[best];
+    return {
+      temp: (tk === null || tk === undefined || !isFinite(tk)) ? null : Math.round(tk),
+      code: (ck === null || ck === undefined) ? null : +ck,
+      pop: (pk === null || pk === undefined || !isFinite(pk)) ? null : Math.round(pk)
+    };
+  }
+
+  function wxGet(lat, lng) {
+    var k = wxKey(lat, lng);
+    var hit = wxCache[k];
+    if (hit && Date.now() - hit.at < 30 * 60000) return Promise.resolve(hit.s);
+    if (wxInFlight[k]) return wxInFlight[k];
+    if (navigator.onLine === false) return Promise.resolve(null);
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + (+lat).toFixed(4) +
+      '&longitude=' + (+lng).toFixed(4) +
+      '&hourly=temperature_2m,weather_code,precipitation_probability' +
+      '&current=temperature_2m,weather_code&timezone=Asia%2FSeoul&forecast_days=16';
+    var p = fetchJSON(url, 9000).then(function (j) {
+      delete wxInFlight[k];
+      var s = wxSeries(j);
+      if (s) wxCache[k] = { s: s, at: Date.now() };
+      return s;
+    });
+    wxInFlight[k] = p;
+    return p;
+  }
+
+  function weatherWhen() {
+    var p = plan(), now = new Date();
+    return { dep: p ? p.depart : now, arr: p ? p.arrive : now };
+  }
+
+  /* 시각을 30분 단위로 반올림한 키 — 같은 예보 시간대면 다시 받지 않는다. */
+  function wxStamp(d) {
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' +
+      pad2(d.getHours()) + pad2(Math.floor(d.getMinutes() / 30) * 30);
+  }
+
+  /* 좌표와 시각이 바뀔 때만 다시 받아온다. render()가 자주 불려도 안전. */
+  function renderWeather() {
+    var card = $('wxCard');
+    if (!card) return;
+    var oc = originCoords(), dc = destCoords();
+    if (!oc && !dc) { card.hidden = true; wxState.key = ''; return; }
+    var w = weatherWhen();
+    var key = (oc ? wxKey(oc.lat, oc.lng) + '@' + wxStamp(w.dep) : '-') + '|' +
+      (dc ? wxKey(dc.lat, dc.lng) + '@' + wxStamp(w.arr) : '-');
+    card.hidden = false;
+    if (key === wxState.key && !(wxState.retryAt && Date.now() > wxState.retryAt)) {
+      paintWeather();
+      return;
+    }
+
+    wxState.key = key;
+    wxState.busy = true;
+    wxState.retryAt = 0;
+    wxState.data = { o: oc ? undefined : 'skip', d: dc ? undefined : 'skip' };
+    paintWeather();
+
+    var myKey = key;
+    var jobs = [];
+    function land(slot, fn, when) {
+      return fn().then(function (s) {
+        if (wxState.key !== myKey) return;
+        wxState.data[slot] = s ? wxPick(s, when) : null;
+        paintWeather();
+      }, function () {
+        if (wxState.key !== myKey) return;
+        wxState.data[slot] = null;
+        paintWeather();
+      });
+    }
+    if (oc) jobs.push(land('o', function () { return wxGet(oc.lat, oc.lng); }, w.dep));
+    if (dc) jobs.push(land('d', function () { return wxGet(dc.lat, dc.lng); }, w.arr));
+
+    Promise.all(jobs).then(function () {
+      if (wxState.key !== myKey) return;
+      wxState.busy = false;
+      var a = wxState.data.o, b = wxState.data.d;
+      var got = (a && !a.range) || (b && !b.range);
+      wxState.retryAt = got ? 0 : Date.now() + 120000;
+      paintWeather();
+    });
+  }
+
+  function paintWeather() {
+    var card = $('wxCard');
+    if (!card || card.hidden) return;
+    var D = wxState.data || {};
+    var w = weatherWhen();
+    var oc = originCoords(), dc = destCoords();
+    var rows = [], chips = [];
+
+    function row(label, cls, place, when, d) {
+      var icon = '⏳', temp = '–', sub = '불러오는 중', kind = '', pop = null;
+      if (d !== undefined) {
+        if (d === 'skip') return;
+        if (d && d.range) { icon = '📅'; sub = '예보 범위 밖'; }
+        else if (!d) { icon = '☁️'; sub = '날씨 정보 없음'; }
+        else {
+          var info = wxInfo(d.code, wxNight(when));
+          icon = info[1]; kind = info[2]; pop = d.pop;
+          temp = (d.temp === null || d.temp === undefined) ? '–' : d.temp + '°C';
+          var bits = [];
+          if (info[0] !== '—') bits.push(info[0]);
+          if (pop !== null && pop > 0) bits.push('강수 ' + pop + '%');
+          sub = bits.join(' · ') || '정보 없음';
+        }
+      }
+
+      rows.push('<div class="wx-row">' +
+        '<span class="wx-ico" aria-hidden="true">' + icon + '</span>' +
+        '<div class="wx-main">' +
+          '<div class="wx-top"><span class="wx-tag' + (cls ? ' ' + cls : '') + '">' + label + '</span>' +
+          '<span class="wx-place">' + esc(place) + '</span></div>' +
+          '<div class="wx-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        '<div class="wx-right"><span class="wx-temp">' + esc(temp) + '</span>' +
+        '<span class="wx-when">' + hhmm(when) + '</span></div>' +
+        '</div>');
+
+      if (!d || d === 'skip' || d.range) return;
+      if (kind === 'snow') chips.push({ t: '🌨️ ' + label + ' 눈 · 미끄러운 길 조심', cls: 'snow' });
+      else if (kind === 'rain' || kind === 'storm') chips.push({ t: '☔ ' + label + ' 비 · 우산 챙기세요', cls: '' });
+      else if (pop !== null && pop >= 50) chips.push({ t: '☔ ' + label + ' 강수 ' + pop + '% · 우산 챙기세요', cls: '' });
+    }
+
+    if (oc) row('출발', '', (S.origin.name || '').trim() || '현재 위치', w.dep, D.o);
+    if (dc) row('도착', 'd', (S.name || '').trim() || (S.addr || '').trim() || '목적지', w.arr, D.d);
+
+    $('wxRows').innerHTML = rows.join('');
+
+    var seen = {}, out = [];
+    chips.forEach(function (c) { if (!seen[c.t]) { seen[c.t] = 1; out.push(c); } });
+    var chipEl = $('wxChips');
+    chipEl.innerHTML = out.slice(0, 2).map(function (c) {
+      return '<span class="wx-chip' + (c.cls ? ' ' + c.cls : '') + '">' + esc(c.t) + '</span>';
+    }).join('');
+    chipEl.hidden = out.length === 0;
+
+    $('wxState').textContent = wxState.busy ? '불러오는 중' : 'Open-Meteo';
+
+    /* 둘 다 실패하면 조용히 숨긴다(기존 계산에는 영향 없음). 로딩 중·예보 범위 밖은 보여준다. */
+    var vals = [D.o, D.d].filter(function (v) { return v !== 'skip'; });
+    if (!wxState.busy && vals.length && vals.every(function (v) { return v === null; })) card.hidden = true;
   }
 
   /* ---------- maps ---------- */
@@ -1849,6 +2110,11 @@
   });
   $('locBtn').addEventListener('click', locateMe);
   $('swapBtn').addEventListener('click', swapEnds);
+
+  window.addEventListener('online', function () {
+    wxState.key = ''; wxState.retryAt = 0; renderWeather();
+  });
+  window.addEventListener('offline', function () { renderWeather(); });
 
   document.querySelectorAll('[data-quick]').forEach(function (b) {
     b.addEventListener('click', function () {
