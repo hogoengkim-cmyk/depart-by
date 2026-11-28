@@ -680,9 +680,9 @@
     <div class="travel">
       <div class="travel-head">
         <span class="lbl" id="travelLbl">운전 예상시간</span>
-        <span class="travel-val"><input id="travelNum" type="number" inputmode="numeric" min="0" max="600" step="5" value="30" aria-label="예상 이동시간(분)" /><em>분</em></span>
+        <span class="travel-val"><input id="travelNum" type="number" inputmode="numeric" min="0" max="600" step="5" value="0" aria-label="예상 이동시간(분)" /><em>분</em></span>
       </div>
-      <input id="travelRange" type="range" min="0" max="180" step="5" value="30" aria-label="예상 이동시간 슬라이더" />
+      <input id="travelRange" type="range" min="0" max="180" step="5" value="0" aria-label="예상 이동시간 슬라이더" />
       <div class="range-ends"><span>0분</span><span>180분</span></div>
       <p class="mode-hint" id="travelHint"></p>
     </div>
@@ -697,7 +697,7 @@
         </div>
         <div class="stepper">
           <button type="button" data-step="buffer" data-dir="-1" aria-label="여유시간 줄이기">−</button>
-          <span id="bufferVal">10분</span>
+          <span id="bufferVal">0분</span>
           <button type="button" data-step="buffer" data-dir="1" aria-label="여유시간 늘리기">+</button>
         </div>
       </div>
@@ -709,7 +709,7 @@
           </div>
           <div class="stepper">
             <button type="button" data-step="wait" data-dir="-1" aria-label="환승·배차 대기 줄이기">−</button>
-            <span id="waitVal">15분</span>
+            <span id="waitVal">0분</span>
             <button type="button" data-step="wait" data-dir="1" aria-label="환승·배차 대기 늘리기">+</button>
           </div>
         </div>
@@ -727,7 +727,7 @@
         </div>
         <div class="stepper">
           <button type="button" data-step="prep" data-dir="-1" aria-label="준비시간 줄이기">−</button>
-          <span id="prepVal">15분</span>
+          <span id="prepVal">0분</span>
           <button type="button" data-step="prep" data-dir="1" aria-label="준비시간 늘리기">+</button>
         </div>
       </div>
@@ -773,7 +773,7 @@
 
     <div class="count-label" id="countLabel">출발까지 남은 시간</div>
     <div class="count" id="countDown" aria-live="off">--:--:--</div>
-    <div class="count-sub" id="countSub">도착 시각을 입력하세요</div>
+    <div class="count-sub" id="countSub">날짜와 도착 시각을 입력하면 출발 시각이 계산됩니다</div>
 
     <div class="alert" id="alertBar" hidden>
       <strong id="alertT">지각 위험</strong>
@@ -818,7 +818,7 @@
     </div>
 
     <div class="share">
-      <div class="share-preview" id="sharePreview">도착 시각을 입력하면 일행에게 보낼 문구가 만들어집니다.</div>
+      <div class="share-preview" id="sharePreview">날짜와 도착 시각을 입력하면 일행에게 보낼 문구가 만들어집니다.</div>
       <div style="height:10px"></div>
       <button class="btn primary" type="button" id="shareBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M15 9V6.4A2.4 2.4 0 0 0 12.6 4H6.4A2.4 2.4 0 0 0 4 6.4v6.2A2.4 2.4 0 0 0 6.4 15H9"/></svg>
@@ -983,18 +983,16 @@
 
   /* ---------- state ---------- */
   function defaults() {
-    /* 범용 초기 상태: 목적지는 빈칸, 도착 목표는 지금부터 1시간 30분 뒤(5분 단위) */
-    var t0 = new Date(Date.now() + 90 * 60000);
-    t0.setMinutes(Math.floor(t0.getMinutes() / 5) * 5, 0, 0);
+    /* 빈 상태: 목적지·주소·날짜·도착 시각은 비우고, 이동·여유·대기·준비는 모두 0분에서 시작한다. */
     var base = {
       name: '',
       addr: '',
-      date: todayISO(t0),
-      time: hhmm(t0),
+      date: '',
+      time: '',
       mode: 'car',
-      minutes: { car: 30, transit: 75, walk: 25 },
-      buffer: { car: 10, transit: 12, walk: 5 },
-      prep: 15,
+      minutes: { car: 0, transit: 0, walk: 0 },
+      buffer: { car: 0, transit: 0, walk: 0 },
+      prep: 0,
       wait: 0,
       sound: true,
       origin: { name: '', addr: '', lat: null, lng: null },
@@ -1014,8 +1012,8 @@
 
     if (typeof o.name === 'string') base.name = o.name;
     if (typeof o.addr === 'string') base.addr = o.addr;
-    if (typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date)) base.date = o.date;
-    if (typeof o.time === 'string' && /^\d{2}:\d{2}$/.test(o.time)) base.time = o.time;
+    if (typeof o.date === 'string' && (o.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(o.date))) base.date = o.date;
+    if (typeof o.time === 'string' && (o.time === '' || /^\d{2}:\d{2}$/.test(o.time))) base.time = o.time;
     if (o.mode && MODES[o.mode]) base.mode = o.mode;
 
     if (o.minutes) {
@@ -1059,7 +1057,8 @@
         return { name: String(r.name || ''), addr: String(r.addr || ''), time: typeof r.time === 'string' ? r.time : '' };
       });
     }
-    if (base.date < todayISO()) base.date = todayISO();
+    /* 비어 있는 날짜("")는 그대로 두고, 값이 있는데 지난 날짜일 때만 오늘로 당긴다 */
+    if (base.date && base.date < todayISO()) base.date = todayISO();
     return base;
   }
 
@@ -1168,11 +1167,11 @@
 
     if (!p) {
       $('daySide').textContent = '';
-      $('whenText').textContent = '도착 시각을 입력하세요';
+      $('whenText').textContent = '날짜와 도착 시각을 입력하세요';
       count.textContent = '--:--:--';
       count.classList.remove('late');
       $('countLabel').textContent = '출발까지 남은 시간';
-      $('countSub').textContent = '도착 시각을 입력하세요';
+      $('countSub').textContent = '날짜와 도착 시각을 입력하면 출발 시각이 계산됩니다';
       $('departTime').textContent = '--:--';
       $('prepTime').textContent = '--:--';
       $('departNote').textContent = ' ';
@@ -1184,8 +1183,9 @@
       document.querySelector('.cell.hl').classList.remove('late');
       $('mbDepart').textContent = '--:--';
       $('mbCount').textContent = '--:--:--';
+      $('mbCount').classList.remove('late');
       $('mbDot').className = 'mb-dot idle';
-      $('tlPill').style.display = 'none';
+      renderTimelineEmpty();
       return;
     }
     $('tlPill').style.display = '';
@@ -1248,6 +1248,27 @@
     if (el.textContent !== txt) el.textContent = txt;
   }
 
+  /* 날짜·도착 시각이 비어 있을 때 타임라인도 빈 상태로 되돌린다 */
+  function renderTimelineEmpty() {
+    var segs = ['seg1', 'seg4', 'seg2', 'seg3'];
+    for (var i = 0; i < segs.length; i++) {
+      var el = $(segs[i]);
+      el.hidden = true; el.style.flex = '0 0 0%';
+    }
+    var labs = ['tl0', 'tl1', 'tl2', 'tl3'];
+    for (var j = 0; j < labs.length; j++) $(labs[j]).textContent = '--:--';
+    $('keyPrep').textContent = '--';
+    $('keyWait').textContent = '--';
+    $('keyMove').textContent = '--';
+    $('keyBuf').textContent = '--';
+    $('keyWaitItem').hidden = true;
+    $('tlNow').textContent = '--:--';
+    var pill = $('tlPill');
+    pill.style.display = 'none';
+    pill.style.left = '0%';
+    pill.classList.remove('late');
+  }
+
   function renderTimeline(p) {
     var total = Math.max(1, p.prepMin + p.wait + p.travel + p.buffer);
     setSeg($('seg1'), p.prepMin, total);
@@ -1289,7 +1310,7 @@
   function renderSharePreview(p) {
     var el = $('sharePreview');
     if (!p) {
-      el.textContent = '도착 시각을 입력하면 일행에게 보낼 문구가 만들어집니다.';
+      el.textContent = '날짜와 도착 시각을 입력하면 일행에게 보낼 문구가 만들어집니다.';
       return;
     }
     var dest = (S.name || '').trim() || (S.addr || '').trim() || '목적지';
@@ -2041,7 +2062,7 @@
   /* ---------- share ---------- */
   function copyShare() {
     var txt = shareText();
-    if (!txt) { toast('도착 시각을 먼저 입력하세요'); return; }
+    if (!txt) { toast('날짜와 도착 시각을 먼저 입력하세요'); return; }
     var done = function () { toast('복사했습니다 · 카카오톡·문자에 붙여넣으세요'); };
     var legacy = function () {
       try {
@@ -2158,7 +2179,7 @@
 
   function downloadICS() {
     var ics = buildICS();
-    if (!ics) { toast('도착 날짜와 시각을 먼저 입력하세요'); return; }
+    if (!ics) { toast('날짜와 도착 시각을 먼저 입력하세요'); return; }
     var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -2785,12 +2806,12 @@
   }
 
   /* ---------- 초기화 ---------- */
-  /* 입력값·설정을 기본값으로 되돌린다. 도착 목표는 '지금부터 1시간 30분 뒤'(5분 단위). */
+  /* 입력값·설정을 빈 상태로 되돌린다. 날짜·도착 시각은 빈칸, 이동·여유·대기·준비는 모두 0분. */
   function resetAll() {
     var keepRecents = Array.isArray(S.recents) ? S.recents.slice(0, 8) : [];
     var keepOrigins = Array.isArray(S.recentOrigins) ? S.recentOrigins.slice(0, 5) : [];
 
-    var base = defaults();          /* 목적지 빈칸 · 오늘 +1시간 30분(5분 단위) · 대기 0분 */
+    var base = defaults();          /* 목적지·주소·날짜·시각 빈칸 · 이동/여유/대기/준비 0분 */
     base.origin = { name: '', addr: '', lat: null, lng: null };
     base.destGeo = null;
     base.recents = keepRecents;
@@ -2814,7 +2835,7 @@
     alarmKey = ''; fired.prep = false; fired.depart = false;
     primeGeo();
 
-    toast('초기화했습니다');
+    toast('초기화했습니다 · 날짜·시각·시간 설정 모두 비움');
   }
 
   /* ---------- events ---------- */
@@ -2840,10 +2861,10 @@
   $('destAddr').addEventListener('input', function (e) {
     S.addr = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
   });
-  $('arriveDate').addEventListener('input', function (e) { S.date = e.target.value || todayISO(); save(); render(); });
-  $('arriveTime').addEventListener('input', function (e) { S.time = e.target.value; save(); render(); });
-  $('arriveDate').addEventListener('change', function (e) { S.date = e.target.value || todayISO(); save(); render(); });
-  $('arriveTime').addEventListener('change', function (e) { S.time = e.target.value; save(); render(); });
+  $('arriveDate').addEventListener('input', function (e) { S.date = e.target.value || ''; save(); render(); });
+  $('arriveTime').addEventListener('input', function (e) { S.time = e.target.value || ''; save(); render(); });
+  $('arriveDate').addEventListener('change', function (e) { S.date = e.target.value || ''; save(); render(); });
+  $('arriveTime').addEventListener('change', function (e) { S.time = e.target.value || ''; save(); render(); });
 
   var origTimer = null;
   function scheduleOriginGeo() {
@@ -2884,10 +2905,14 @@
       var now = new Date();
       var q = b.dataset.quick;
       var add = q === 'm30' ? 30 : (q === 'p1' ? 60 : 120);
-      var t = new Date(now.getTime() + add * 60000);
+      /* 날짜·시각이 비어 있으면 지금부터, 이미 미래의 도착 목표가 있으면 그 시각부터 더한다 */
+      var p0 = plan();
+      var from = (p0 && p0.target > now) ? p0.target : now;
+      var t = new Date(from.getTime() + add * 60000);
+      t.setSeconds(0, 0);
       S.date = todayISO(t); S.time = hhmm(t);
       save(); syncInputs(); render();
-      toast('도착 목표를 ' + S.time + '로 바꿨습니다.');
+      toast('도착 목표 · ' + dayWord(t) + ' ' + hhmm(t));
     });
   });
 
@@ -3038,9 +3063,10 @@
     } catch (e) {}
   })();
 
-  /* 이미 위치 권한을 허용한 브라우저라면 묻지 않고 현재 위치를 출발지로 잡아둔다 */
+  /* 이미 위치 권한을 허용한 브라우저라도, 빈 상태(날짜·시각 없음)에서는 출발지를 채우지 않는다 */
   function autoLocateIfGranted() {
     if (!navigator.geolocation || !navigator.permissions || !navigator.permissions.query) return;
+    if (!S.date || !S.time) return;
     if ((S.origin.name || '').trim() || originCoords()) return;
     try {
       navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
