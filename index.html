@@ -377,6 +377,19 @@
   .dot.naver{background:#03C75A}
   .dot.tmap{background:#0E4CCC}
 
+  /* nearby food */
+  .food-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .food-btn{
+    display:flex;align-items:center;gap:9px;min-height:56px;padding:0 12px;border-radius:14px;
+    border:1px solid var(--line);background:#fff;font-family:inherit;text-align:left;cursor:pointer;
+  }
+  .food-btn:active{background:#f8f9fb}
+  .food-ico{font-size:19px;line-height:1;flex:0 0 auto}
+  .food-txt{min-width:0}
+  .food-txt strong{display:block;font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+  .food-txt small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-side.food-side{max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
   /* recents */
   .recent-list{display:grid;gap:7px;margin-top:12px}
   .recent{
@@ -673,6 +686,25 @@
     <p class="hint" id="mapHint">출발지와 도착지 위치를 확인해 <b>출발지 → 도착지</b> 경로로 바로 엽니다.</p>
   </section>
 
+  <!-- 5-1. 도착지 주변 -->
+  <section class="card" id="foodCard">
+    <div class="card-h">
+      <span class="card-t">도착지 주변</span>
+      <span class="card-side food-side" id="foodArea">목적지를 입력하세요</span>
+    </div>
+    <div class="food-row">
+      <button class="food-btn" type="button" data-food="맛집">
+        <span class="food-ico" aria-hidden="true">🍚</span>
+        <span class="food-txt"><strong>주변 맛집</strong><small>카카오맵</small></span>
+      </button>
+      <button class="food-btn" type="button" data-food="카페">
+        <span class="food-ico" aria-hidden="true">☕</span>
+        <span class="food-txt"><strong>주변 카페</strong><small>카카오맵</small></span>
+      </button>
+    </div>
+    <p class="hint">도착지 주변을 카카오맵에서 바로 검색해 엽니다.</p>
+  </section>
+
   <!-- 6. 알림·캘린더 -->
   <section class="card">
     <div class="card-h"><span class="card-t">알림 · 캘린더</span></div>
@@ -954,6 +986,7 @@
     syncStepUI();
     syncModeUI();
     renderMapBlock();
+    renderFood();
     renderSharePreview(p);
     renderOriginSide();
     renderWeather();
@@ -1695,6 +1728,32 @@
     }
   }
 
+  /* ---------- nearby food (카카오맵 주변 검색) ---------- */
+  function foodAreaLabel() {
+    var addr = clean(S.addr), name = clean(S.name);
+    if (addr) return addr;
+    return name.replace(/\s*\d+\s*(호|층|동|실)?$/, '').trim();
+  }
+
+  function foodUrl(word) {
+    var area = foodAreaLabel();
+    if (!area) return '';
+    return 'https://map.kakao.com/link/search/' + encodeURIComponent(area + ' ' + word);
+  }
+
+  function renderFood() {
+    var el = $('foodArea');
+    if (!el) return;
+    var area = foodAreaLabel();
+    el.textContent = area || '목적지를 입력하세요';
+  }
+
+  function openFood(word) {
+    var url = foodUrl(word);
+    if (!url) { toast('목적지나 주소를 먼저 입력하세요'); return; }
+    window.open(url, '_blank', 'noopener');
+  }
+
   /* ---------- current location ---------- */
   var locating = false;
 
@@ -2184,6 +2243,10 @@
 
   document.querySelectorAll('[data-map]').forEach(function (b) {
     b.addEventListener('click', function () { openMap(b.dataset.map); });
+  });
+
+  document.querySelectorAll('[data-food]').forEach(function (b) {
+    b.addEventListener('click', function () { openFood(b.dataset.food); });
   });
 
   $('saveBtn').addEventListener('click', saveCurrent);
