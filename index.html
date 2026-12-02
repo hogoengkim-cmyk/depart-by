@@ -121,16 +121,41 @@
   .when b{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.015em;font-variant-numeric:tabular-nums}
   .when .w-dot{width:5px;height:5px;border-radius:99px;background:var(--accent);flex:0 0 auto}
 
-  .input-wrap{position:relative;display:block}
-  .input-wrap input{padding-right:108px}
-  .in-btn{
-    position:absolute;top:6px;right:6px;height:38px;padding:0 10px;border-radius:10px;border:1px solid #dbe7ff;
-    background:var(--accent-soft);color:var(--accent-ink);font-family:inherit;font-size:12px;font-weight:700;
-    display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;
+  /* 주소 입력 + 검색 버튼 */
+  .input-row{display:flex;align-items:center;gap:6px;min-width:0}
+  .input-row input{flex:1 1 auto;min-width:0}
+  .srch-btn{
+    flex:0 0 auto;height:50px;min-width:66px;padding:0 11px;border-radius:13px;border:1px solid #dbe7ff;
+    background:var(--accent-soft);color:var(--accent-ink);font-family:inherit;font-size:12.5px;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;white-space:nowrap;
+    letter-spacing:-.01em;transition:background .12s,border-color .12s,opacity .12s;
   }
-  .in-btn:active{background:#e2ecff}
-  .in-btn[disabled]{opacity:.6}
-  .in-btn svg{width:14px;height:14px}
+  .srch-btn:active{background:#e2ecff}
+  .srch-btn[disabled]{opacity:.65;cursor:default}
+  .srch-btn svg{width:14px;height:14px;flex:0 0 auto}
+  .srch-btn.busy svg{animation:srch-spin .9s linear infinite}
+  @keyframes srch-spin{to{transform:rotate(360deg)}}
+  .srch-btn-loc{min-width:0;padding:0 9px;border-color:#dde3ec;background:#fff;color:var(--ink-2);font-size:11.5px;gap:4px}
+  .srch-btn-loc:active{background:#f1f4f9}
+  .srch-btn-loc svg{width:13px;height:13px}
+
+  /* 주소 후보 목록 */
+  .ac{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;
+    box-shadow:0 14px 28px -22px rgba(16,24,40,.55)}
+  .ac[hidden]{display:none}
+  .ac-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;
+    background:#fbfcfe;border-bottom:1px solid var(--line);font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+  .ac-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:10px 12px;
+    border:0;border-top:1px solid #f3f5f9;background:#fff;font-family:inherit;cursor:pointer}
+  .ac-item:nth-child(2){border-top:0}
+  .ac-item:active{background:#f2f6ff}
+  .ac-item b{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.015em;line-height:1.35}
+  .ac-item span{font-size:11px;font-weight:500;color:var(--muted);line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ac-note{font-size:11.5px;line-height:1.55;color:var(--muted);margin:8px 2px 0;font-weight:500}
+  .ac-note[hidden]{display:none}
+  .ac-note.warn{color:var(--warn);background:var(--warn-soft);border:1px solid #f4e4cf;border-radius:11px;padding:8px 11px;margin-top:9px}
+  .ac-note.busy{color:var(--accent-ink)}
 
   .chips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px}
   .chip{
@@ -590,7 +615,15 @@
     </div>
     <div class="field">
       <label for="destAddr">주소 <em>· 지도 검색에 사용</em></label>
-      <input id="destAddr" type="text" placeholder="예: 서울특별시 중구 세종대로 110" autocomplete="off" />
+      <div class="input-row">
+        <input id="destAddr" type="text" placeholder="예: 서울특별시 중구 세종대로 110" autocomplete="off" enterkeyhint="search" />
+        <button class="srch-btn" type="button" id="destFindBtn" aria-controls="destList" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/></svg>
+          <span id="destFindTxt">검색</span>
+        </button>
+      </div>
+      <div class="ac" id="destList" hidden></div>
+      <p class="ac-note" id="destNote" hidden aria-live="polite"></p>
     </div>
     <div class="row2">
       <div class="field">
@@ -636,13 +669,19 @@
     </div>
     <div class="field" style="margin-bottom:0">
       <label for="originName">출발지 주소·장소</label>
-      <div class="input-wrap">
-        <input id="originName" type="text" placeholder="예: 서울역" autocomplete="off" />
-        <button class="in-btn" type="button" id="locBtn">
+      <div class="input-row">
+        <input id="originName" type="text" placeholder="예: 서울역" autocomplete="off" enterkeyhint="search" />
+        <button class="srch-btn" type="button" id="originFindBtn" aria-controls="originList" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/></svg>
+          <span id="originFindTxt">검색</span>
+        </button>
+        <button class="srch-btn srch-btn-loc" type="button" id="locBtn" aria-label="현재 위치로 출발지 잡기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21"/><circle cx="12" cy="12" r="7.6" opacity=".55"/></svg>
           <span id="locBtnTxt">현재 위치</span>
         </button>
       </div>
+      <div class="ac" id="originList" hidden></div>
+      <p class="ac-note" id="originNote" hidden aria-live="polite"></p>
     </div>
     <div class="ochips" id="originChips" hidden></div>
     <p class="hint" id="originHint">비워두면 <b>현재 위치</b>에서 출발하는 것으로 계산합니다. <b>현재 위치</b>를 누르면 좌표·주소를 바로 잡습니다.</p>
@@ -1354,6 +1393,7 @@
 
     save();
     syncInputs();
+    resetAddrSearch();
     render();
 
     var btn = $('swapBtn');
@@ -1524,8 +1564,8 @@
 
   function normQuery(q) { return String(q || '').replace(/\s+/g, ' ').trim(); }
 
-  function destQueries() {
-    var addr = normQuery(S.addr), name = normQuery(S.name), out = [];
+  function destQueries(addrIn, nameIn) {
+    var addr = normQuery(addrIn !== undefined ? addrIn : S.addr), name = normQuery(nameIn !== undefined ? nameIn : S.name), out = [];
     function push(q) { q = normQuery(q); if (q.length >= 2 && out.indexOf(q) < 0) out.push(q); }
     function pushArr(arr) { push(arr.join(' ')); }
 
@@ -1545,8 +1585,8 @@
     return out.slice(0, 6);
   }
 
-  function originQueries() {
-    var n = normQuery(S.origin.name), out = [];
+  function originQueries(nameIn) {
+    var n = normQuery(nameIn !== undefined ? nameIn : S.origin.name), out = [];
     function push(q) { q = normQuery(q); if (q.length >= 2 && out.indexOf(q) < 0) out.push(q); }
     push(n);
     var parts = n.split(' ');
@@ -1620,6 +1660,209 @@
       return null;
     }).then(function () { geoBusy = false; renderMapBlock(); renderOriginSide(); renderWeather(); })
       .catch(function () { geoBusy = false; });
+  }
+
+  /* ---------- 주소 후보 검색 (검색 버튼·Enter → Nominatim 최대 5곳) ---------- */
+  var ADDR_NOTICE = '주소를 찾지 못했습니다. 도로명이나 큰 지명(예: 서울시청, 세종대로 110)으로 다시 검색해 보세요.';
+  /* 후보는 메모리에만 둔다 — 공유용 앱이므로 저장소에 개인 주소 흔적을 남기지 않는다 */
+  var addrCand = { dest: [], origin: [] };
+  var addrSeq = { dest: 0, origin: 0 };
+
+  function addrEls(kind) {
+    return kind === 'dest'
+      ? { input: $('destAddr'), btn: $('destFindBtn'), txt: $('destFindTxt'), list: $('destList'), note: $('destNote') }
+      : { input: $('originName'), btn: $('originFindBtn'), txt: $('originFindTxt'), list: $('originList'), note: $('originNote') };
+  }
+
+  function addrNote(kind, msg, tone) {
+    var el = addrEls(kind).note;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+    el.className = 'ac-note' + (tone ? ' ' + tone : '');
+  }
+
+  function addrBusyUI(kind, busy) {
+    var e = addrEls(kind);
+    e.btn.disabled = !!busy;
+    e.btn.classList.toggle('busy', !!busy);
+    e.btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+    e.txt.textContent = busy ? '찾는 중…' : '검색';
+  }
+
+  function addrHideList(kind) {
+    var e = addrEls(kind);
+    e.list.hidden = true;
+    e.list.innerHTML = '';
+    e.btn.setAttribute('aria-expanded', 'false');
+    addrCand[kind] = [];
+  }
+
+  /* 검색어와 무관한 상태를 모두 되돌린다(초기화·맞바꾸기용) */
+  function resetAddrSearch() {
+    ['dest', 'origin'].forEach(function (k) {
+      addrSeq[k]++;
+      addrHideList(k);
+      addrNote(k, '');
+      addrBusyUI(k, false);
+    });
+  }
+
+  function placeTitle(r) {
+    var nm = String(r.name || '').trim();
+    if (nm) return nm;
+    var a = r.address || {};
+    var road = a.road || a.pedestrian || a.residential || a.footway || a.path || a.square || '';
+    var no = a.house_number || '';
+    if (road) return (road + ' ' + no).trim();
+    var seg = String(r.display_name || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    return seg[0] || '이름 없는 지점';
+  }
+
+  function placeAddrText(r) {
+    var a = r.address || {}, out = [];
+    [a.city || a.province || a.state || a.town || a.county || '',
+     a.borough || a.district || a.city_district || '',
+     a.suburb || a.neighbourhood || a.quarter || a.village || '',
+     a.road || a.pedestrian || a.residential || a.footway || a.path || '',
+     a.house_number || ''].forEach(function (v) {
+      v = String(v || '').trim();
+      if (v && out.indexOf(v) < 0) out.push(v);
+    });
+    if (out.length >= 2) return out.join(' ');
+    return String(r.display_name || '').replace(/\s*,\s*/g, ' ').trim();
+  }
+
+  function placeOf(r) {
+    if (!r) return null;
+    var lat = +r.lat, lng = +r.lon;
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    var title = placeTitle(r), addr = placeAddrText(r);
+    return { lat: lat, lng: lng, title: title, sub: addr, addr: addr };
+  }
+
+  /* Nominatim 후보 조회(최대 limit곳). ok:false는 네트워크·응답 실패, ok:true·list:[]는 결과 없음 */
+  function searchPlaces(q, limit) {
+    q = normQuery(q);
+    if (!q) return Promise.resolve({ ok: true, list: [] });
+    var n = limit || 5;
+    var task = function () {
+      var wait = Math.max(0, 1100 - (Date.now() - lastGeo));
+      return new Promise(function (r) { setTimeout(r, wait); }).then(function () {
+        lastGeo = Date.now();
+        var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=' + n +
+          '&accept-language=ko&addressdetails=1&q=' + encodeURIComponent(q);
+        return fetchJSON(url, 9000);
+      });
+    };
+    var p = geoQueue.then(task);
+    geoQueue = p.then(function () {}, function () {});
+    return p.then(function (arr) {
+      if (!Array.isArray(arr)) return { ok: false, list: [] };
+      var out = [];
+      for (var i = 0; i < arr.length && out.length < n; i++) {
+        var pl = placeOf(arr[i]);
+        if (!pl) continue;
+        /* 같은 좌표·같은 이름·같은 주소가 반복되면 한 줄만 남긴다 */
+        var dup = out.some(function (x) {
+          return (Math.abs(x.lat - pl.lat) < 1e-6 && Math.abs(x.lng - pl.lng) < 1e-6) ||
+            (x.title === pl.title && x.sub === pl.sub);
+        });
+        if (!dup) out.push(pl);
+      }
+      return { ok: true, list: out };
+    });
+  }
+
+  function findAddr(kind) {
+    var e = addrEls(kind);
+    var qs = (kind === 'dest') ? destQueries() : originQueries();
+    var seq = ++addrSeq[kind];
+    addrHideList(kind);
+    if (!qs.length) {
+      addrBusyUI(kind, false);
+      addrNote(kind, '주소나 장소 이름을 먼저 입력해 주세요.', 'warn');
+      try { e.input.focus(); } catch (err) {}
+      return;
+    }
+    /* 디바운스 자동 좌표 확인과 겹치지 않게 예약된 작업을 걷어낸다 */
+    clearTimeout(destGeoDelay); destGeoBusy = false;
+    clearTimeout(origTimer);
+    addrBusyUI(kind, true);
+    addrNote(kind, '찾는 중…', 'busy');
+
+    var i = 0, failed = false;
+    function step() {
+      if (seq !== addrSeq[kind]) return;
+      if (i >= qs.length) { finish(null); return; }
+      searchPlaces(qs[i++], 5).then(function (res) {
+        if (seq !== addrSeq[kind]) return;
+        if (!res.ok) { failed = true; finish(null); return; }
+        if (res.list.length) { finish(res.list); return; }
+        step();
+      });
+    }
+    function finish(list) {
+      if (seq !== addrSeq[kind]) return;
+      addrBusyUI(kind, false);
+      if (list && list.length) { drawCandidates(kind, list); return; }
+      addrNote(kind, failed
+        ? '검색에 실패했습니다. 잠시 뒤 다시 누르거나 다른 검색어로 한 번 더 시도해 주세요.'
+        : ADDR_NOTICE, 'warn');
+    }
+    step();
+  }
+
+  function drawCandidates(kind, list) {
+    var e = addrEls(kind);
+    addrCand[kind] = list.slice(0, 5);
+    e.list.innerHTML = '';
+
+    var h = document.createElement('div'), h1 = document.createElement('span'), h2 = document.createElement('span');
+    h.className = 'ac-h';
+    h1.textContent = '후보 ' + addrCand[kind].length + '곳';
+    h2.textContent = '탭하면 좌표·주소 반영';
+    h.appendChild(h1); h.appendChild(h2);
+    e.list.appendChild(h);
+
+    addrCand[kind].forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ac-item';
+      b.setAttribute('data-ac', String(i));
+      var t = document.createElement('b'), s = document.createElement('span');
+      t.textContent = p.title;
+      s.textContent = p.sub || p.addr;
+      b.appendChild(t); b.appendChild(s);
+      e.list.appendChild(b);
+    });
+
+    e.list.hidden = false;
+    e.btn.setAttribute('aria-expanded', 'true');
+    addrNote(kind, '');
+  }
+
+  function pickAddr(kind, idx) {
+    var p = addrCand[kind][idx];
+    if (!p) return;
+    if (kind === 'dest') {
+      if (!(S.name || '').trim()) S.name = p.title;
+      S.addr = p.addr || p.title;
+      S.destGeo = { lat: p.lat, lng: p.lng, q: destQuery() };
+    } else {
+      S.origin = { name: p.title, addr: p.addr || '', lat: p.lat, lng: p.lng };
+    }
+    addrHideList(kind);
+    addrNote(kind, '');
+    addrBusyUI(kind, false);
+    save();
+    syncInputs();
+    if (kind === 'dest') {
+      render();
+    } else {
+      renderOriginSide(); renderMapBlock(); render();
+      addRecentOrigin(); renderOriginChips();
+    }
+    toast((kind === 'dest' ? '목적지' : '출발지') + ' · ' + p.title + ' 위치를 잡았습니다');
   }
 
   /* ---------- weather (Open-Meteo · 키 없이 CORS 직접 호출) ---------- */
@@ -1980,6 +2223,7 @@
       toast('이 브라우저에서는 현재 위치를 가져올 수 없습니다. 주소를 입력하거나, 비워두면 지도 앱이 현재 위치를 자동으로 씁니다.');
       return;
     }
+    addrSeq.origin++; addrHideList('origin'); addrNote('origin', '');
     locating = true; setLocBtn(true);
     navigator.geolocation.getCurrentPosition(function (pos) {
       locating = false; setLocBtn(false);
@@ -2773,6 +3017,7 @@
     icsEvents = [];
     save();
     syncInputs();
+    resetAddrSearch();
     render();
     primeGeo();
     toast('일정 적용 · ' + icsWhenLabel(e) + ' ' + ((S.name || '').trim() || '목적지'));
@@ -2830,6 +3075,7 @@
     syncInputs();
     renderRecents();
     renderOriginChips();
+    resetAddrSearch();
     render();
 
     alarmKey = ''; fired.prep = false; fired.depart = false;
@@ -2857,9 +3103,11 @@
 
   $('destName').addEventListener('input', function (e) {
     S.name = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
+    addrSeq.dest++; addrHideList('dest'); addrNote('dest', ''); addrBusyUI('dest', false);
   });
   $('destAddr').addEventListener('input', function (e) {
     S.addr = e.target.value; save(); S.destGeo = null; render(); scheduleGeo();
+    addrSeq.dest++; addrHideList('dest'); addrNote('dest', ''); addrBusyUI('dest', false);
   });
   $('arriveDate').addEventListener('input', function (e) { S.date = e.target.value || ''; save(); render(); });
   $('arriveTime').addEventListener('input', function (e) { S.time = e.target.value || ''; save(); render(); });
@@ -2867,6 +3115,7 @@
   $('arriveTime').addEventListener('change', function (e) { S.time = e.target.value || ''; save(); render(); });
 
   var origTimer = null;
+  var destGeoDelay = null;
   function scheduleOriginGeo() {
     clearTimeout(origTimer);
     origTimer = setTimeout(function () {
@@ -2878,7 +3127,7 @@
   function scheduleGeo() {
     if (destGeoBusy) return;
     destGeoBusy = true;
-    setTimeout(function () { destGeoBusy = false; primeGeo(); }, 1000);
+    destGeoDelay = setTimeout(function () { destGeoBusy = false; primeGeo(); }, 1000);
   }
 
   $('originName').addEventListener('input', function (e) {
@@ -2888,9 +3137,35 @@
     save();
     renderOriginSide(); renderMapBlock();
     scheduleOriginGeo();
+    addrSeq.origin++; addrHideList('origin'); addrNote('origin', ''); addrBusyUI('origin', false);
   });
   $('originName').addEventListener('blur', function () {
     if ((S.origin.name || '').trim().length >= 2 && originCoords()) addRecentOrigin();
+  });
+
+  /* 주소 검색: 버튼·Enter·후보 탭·바깥 탭으로 닫기 */
+  $('destFindBtn').addEventListener('click', function () { findAddr('dest'); });
+  $('originFindBtn').addEventListener('click', function () { findAddr('origin'); });
+  [['destAddr', 'dest'], ['destName', 'dest'], ['originName', 'origin']].forEach(function (pair) {
+    $(pair[0]).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); findAddr(pair[1]); }
+      else if (e.key === 'Escape') { addrHideList(pair[1]); }
+    });
+  });
+  [['destList', 'dest'], ['originList', 'origin']].forEach(function (pair) {
+    $(pair[0]).addEventListener('click', function (e) {
+      var b = (e.target && e.target.closest) ? e.target.closest('[data-ac]') : null;
+      if (b) pickAddr(pair[1], +b.getAttribute('data-ac'));
+    });
+  });
+  document.addEventListener('click', function (e) {
+    ['dest', 'origin'].forEach(function (k) {
+      var el = addrEls(k);
+      var t = e.target;
+      if (el.list.hidden) return;
+      if (el.list.contains(t) || el.btn.contains(t) || el.input === t) return;
+      addrHideList(k);
+    });
   });
   $('locBtn').addEventListener('click', locateMe);
   $('swapBtn').addEventListener('click', swapEnds);
