@@ -150,7 +150,8 @@
   .ac-item:nth-child(2){border-top:0}
   .ac-item:active{background:#f2f6ff}
   .ac-item b{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.015em;line-height:1.35}
-  .ac-item span{font-size:11px;font-weight:500;color:var(--muted);line-height:1.45}
+  .ac-item span{font-size:11px;font-weight:500;color:var(--muted);line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .ac-note{font-size:11.5px;line-height:1.55;color:var(--muted);margin:8px 2px 0;font-weight:500}
   .ac-note[hidden]{display:none}
   .ac-note.warn{color:var(--warn);background:var(--warn-soft);border:1px solid #f4e4cf;border-radius:11px;padding:8px 11px;margin-top:9px}
@@ -1717,21 +1718,6 @@
     return seg[0] || '이름 없는 지점';
   }
 
-  function placeSub(r, title) {
-    var seg = String(r.display_name || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-    var out = [];
-    for (var i = 0; i < seg.length && out.length < 4; i++) {
-      var s = seg[i];
-      if (!s || s === title) continue;
-      if (/^\d{4,6}$/.test(s)) continue;                        /* 우편번호 */
-      if (/^(대한민국|South Korea)$/i.test(s)) continue;
-      if (!out.length && /^\d+$/.test(s)) continue;              /* 앞자리 호수만 있는 조각 */
-      out.push(s);
-    }
-    return out.join(' · ');
-  }
-
-  /* 지도·길찾기에 넣을 한 줄 주소(도시·구·동·도로·번지 순) */
   function placeAddrText(r) {
     var a = r.address || {}, out = [];
     [a.city || a.province || a.state || a.town || a.county || '',
@@ -1750,8 +1736,8 @@
     if (!r) return null;
     var lat = +r.lat, lng = +r.lon;
     if (!isFinite(lat) || !isFinite(lng)) return null;
-    var title = placeTitle(r);
-    return { lat: lat, lng: lng, title: title, sub: placeSub(r, title), addr: placeAddrText(r) };
+    var title = placeTitle(r), addr = placeAddrText(r);
+    return { lat: lat, lng: lng, title: title, sub: addr, addr: addr };
   }
 
   /* Nominatim 후보 조회(최대 limit곳). ok:false는 네트워크·응답 실패, ok:true·list:[]는 결과 없음 */
@@ -1776,7 +1762,11 @@
       for (var i = 0; i < arr.length && out.length < n; i++) {
         var pl = placeOf(arr[i]);
         if (!pl) continue;
-        var dup = out.some(function (x) { return Math.abs(x.lat - pl.lat) < 1e-6 && Math.abs(x.lng - pl.lng) < 1e-6; });
+        /* 같은 좌표·같은 이름·같은 주소가 반복되면 한 줄만 남긴다 */
+        var dup = out.some(function (x) {
+          return (Math.abs(x.lat - pl.lat) < 1e-6 && Math.abs(x.lng - pl.lng) < 1e-6) ||
+            (x.title === pl.title && x.sub === pl.sub);
+        });
         if (!dup) out.push(pl);
       }
       return { ok: true, list: out };
