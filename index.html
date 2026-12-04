@@ -2115,7 +2115,7 @@
           '<div class="wx-sub">' + esc(sub) + '</div>' +
         '</div>' +
         '<div class="wx-right"><span class="wx-temp">' + esc(temp) + '</span>' +
-        '<span class="wx-when">' + hhmm(when) + '</span></div>' +
+        '<span class="wx-when">' + (dayTagShort(when) ? esc(dayTagShort(when)) + ' ' : '') + hhmm(when) + '</span></div>' +
         '</div>');
 
       if (!d || d === 'skip' || d.range) return;
