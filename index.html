@@ -3258,7 +3258,9 @@
       note.textContent = '경로 새로고침으로 다시 조회할 수 있습니다';
       return;
     }
-    var tr = (+route.busTransitCount || 0) + (+route.subwayTransitCount || 0);
+    /* ODsay의 bus/subwayTransitCount는 '탑승 횟수'라서 환승은 그보다 하나 적다 */
+    var rides = (+route.busTransitCount || 0) + (+route.subwayTransitCount || 0);
+    var tr = Math.max(0, rides - 1);
     var parts = ['<b>' + Math.round(route.totalTime) + '분</b>'];
     if (route.payment > 0) parts.push('<span class="rb-dim">' + comma(route.payment) + '원</span>');
     parts.push('<span class="rb-dim">' + (tr ? '환승 ' + tr + '회' : '환승 없음') + '</span>');
