@@ -901,7 +901,7 @@
 
     <div id="rtSubway" hidden>
       <div class="bus-search">
-        <input id="subQ" type="search" inputmode="search" autocomplete="off" placeholder="역 이름 (예: 보라매, 대방, 평택)" aria-label="지하철역 검색" />
+        <input id="subQ" type="search" inputmode="search" autocomplete="off" placeholder="역 이름 (예: 서울역, 강남, 홍대입구)" aria-label="지하철역 검색" />
         <button type="button" id="subFind">검색</button>
       </div>
       <div class="bus-chips" id="subQuick"></div>
@@ -923,9 +923,9 @@
       </div>
       <div class="bus-chips" id="trainQuick">
         <button class="bus-chip" type="button" data-tr="NAT010000|NAT014445">서울→부산</button>
-        <button class="bus-chip" type="button" data-tr="NAT010000|NAT010754">서울→평택</button>
-        <button class="bus-chip" type="button" data-tr="NAT010032|NAT010754">용산→평택</button>
-        <button class="bus-chip" type="button" data-tr="NATH30000|NAT014445">수서→부산</button>
+        <button class="bus-chip" type="button" data-tr="NAT010000|NAT011668">서울→대전</button>
+        <button class="bus-chip" type="button" data-tr="NAT010000|NAT601936">서울→강릉</button>
+        <button class="bus-chip" type="button" data-tr="NAT010000|NAT031857">서울→광주송정</button>
       </div>
       <div class="bus-list" id="trainList"></div>
       <p class="hint" id="trainHint">국토교통부 TAGO 열차 시간표입니다. 편명을 누르면 출발·도착 시각이 복사됩니다.</p>
@@ -3332,7 +3332,8 @@
     list.innerHTML = html;
 
     var q = $('subQuick');
-    var chips = ['보라매', '대방', '평택'];
+    /* 공유용 앱이라 개인 동네 역을 기본값으로 두지 않는다 — 어느 역이든 검색해 쓴다 */
+    var chips = ['서울역', '강남', '홍대입구'];
     if (SUB.station && chips.indexOf(SUB.station) < 0) chips.unshift(SUB.station);
     q.innerHTML = chips.map(function (n) {
       return '<button class="bus-chip" type="button" data-sub-pick="' + esc(n) + '">' + esc(n) + '</button>';
