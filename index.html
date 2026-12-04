@@ -717,6 +717,7 @@
     --glass-hl:rgba(255,255,255,.62);
     --shadow:rgba(20,32,54,.55);
     --focus-ring:rgba(37,99,235,.16);
+    --clock-veil:rgba(233,240,251,.60);
     --card:var(--surface-1);
     --bg:transparent;
     --r:22px;
@@ -778,6 +779,7 @@
     --glass-hl:rgba(255,255,255,.07);
     --shadow:rgba(0,0,0,.9);
     --focus-ring:rgba(104,152,255,.22);
+    --clock-veil:rgba(6,10,18,.68);
     --card:var(--surface-1);
     }
   }
@@ -836,6 +838,7 @@
     --glass-hl:rgba(255,255,255,.07);
     --shadow:rgba(0,0,0,.9);
     --focus-ring:rgba(104,152,255,.22);
+    --clock-veil:rgba(6,10,18,.68);
     --card:var(--surface-1);
   }
 
@@ -1037,13 +1040,70 @@
     -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
   .banner-in span{color:var(--overlay-ink-2)}
 
+  /* ---------- clock overlay (시계 팝업) ---------- */
+  body.clock-open{overflow:hidden}
+  .count{cursor:pointer}
+  .clock-ov{
+    position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+    padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+    opacity:0;pointer-events:none;transition:opacity .26s ease;
+    -webkit-tap-highlight-color:transparent;overscroll-behavior:contain;
+    -webkit-user-select:none;user-select:none;
+  }
+  .clock-ov[hidden]{display:none}
+  .clock-ov.show{opacity:1;pointer-events:auto}
+  .clock-veil{
+    position:absolute;inset:0;background:var(--clock-veil);
+    -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+  }
+  .clock-card{
+    position:relative;width:min(100%,352px);padding:18px 18px 15px;border-radius:30px;
+    background:var(--card-grad);border:1px solid var(--line-strong);
+    box-shadow:0 34px 70px -32px var(--shadow),inset 0 1px 0 var(--glass-hl);
+    -webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);
+    opacity:0;transform:translateY(16px) scale(.972);
+    transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s ease;
+  }
+  .clock-ov.show .clock-card{opacity:1;transform:none}
+  .clock-top{display:flex;align-items:center;gap:10px}
+  .clock-where{
+    flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:5px;
+    font-size:13.5px;font-weight:700;letter-spacing:-.015em;color:var(--ink);
+  }
+  .clock-dest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .clock-sep{flex:0 0 auto;color:var(--muted-2);font-weight:700}
+  .clock-arrive{flex:0 0 auto;color:var(--accent-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .clock-top .badge{flex:0 0 auto;font-size:11px;height:24px;padding:0 9px}
+  .clock-label{margin-top:20px;text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.015em;color:var(--muted)}
+  .clock-count{
+    margin:3px 0 0;text-align:center;font-size:clamp(38px,12.2vw,52px);line-height:1.08;font-weight:800;
+    letter-spacing:-.045em;color:var(--ink);white-space:nowrap;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
+  }
+  .clock-count.late{color:var(--danger)}
+  .clock-count.long{font-size:clamp(25px,8.2vw,33px);letter-spacing:-.03em}
+  /* 0.1초 자리 — tabular-nums에 고정폭이라 자릿수가 바뀌어도 좌우로 흔들리지 않는다 */
+  .clock-count .clock-ds{
+    display:inline-block;font-size:.5em;font-weight:700;letter-spacing:-.01em;opacity:.6;
+    margin-left:.03em;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
+  }
+  .clock-times{
+    display:grid;grid-template-columns:1fr 1fr;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);
+  }
+  .clock-times > div{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .clock-times > div + div{border-left:1px solid var(--line)}
+  .clock-times span{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+  .clock-times b{font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .clock-times .hl b{color:var(--accent-ink)}
+  .clock-hint{margin-top:14px;text-align:center;font-size:11px;font-weight:600;color:var(--muted-2)}
+
   /* numbers: firm, tabular */
   .count,.cell-v,.tl-l span,.mb-l b,.mb-r b,.stepper span,.travel-val input,
   .rb-sum,.tr-time,.tr-fare,.wx-temp,.sw-eta b,.br-eta,.br-rn,.when b{
     font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
   }
   @media (prefers-reduced-motion:reduce){
-    .minibar,.tl-pill,.swap-btn svg{transition:none!important}
+    .minibar,.tl-pill,.swap-btn svg,.clock-ov,.clock-card{transition:none!important}
   }
 </style>
 
@@ -1486,6 +1546,26 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   </div>
 </div>
 
+<!-- 시계 팝업 오버레이: 도착 시각이 설정된 일정이 있을 때 자동으로 뜨고, 아무 데나 탭하면 닫힌다 -->
+<div class="clock-ov" id="clockOverlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="출발 시계">
+  <div class="clock-veil"></div>
+  <div class="clock-card">
+    <div class="clock-top">
+      <div class="clock-where">
+        <span class="clock-dest" id="clockDest">목적지</span><span class="clock-sep">·</span><span class="clock-arrive" id="clockArrive">--:-- 도착</span>
+      </div>
+      <span class="badge ok" id="clockBadge">여유 있음</span>
+    </div>
+    <div class="clock-label" id="clockLabel">출발까지 남은 시간</div>
+    <div class="clock-count" id="clockCount">--:--:--</div>
+    <div class="clock-times">
+      <div class="hl"><span>현관 출발</span><b id="clockDepart">--:--</b></div>
+      <div><span>준비 시작</span><b id="clockPrep">--:--</b></div>
+    </div>
+    <div class="clock-hint">화면을 탭하면 닫힙니다</div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1744,6 +1824,90 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     el.appendChild(sp);
   }
 
+  /* ---------- 시계 팝업 오버레이 ----------
+     도착 시각이 잡힌 일정이 있을 때만 뜨고(미입력 --:--:-- 에서는 뜨지 않는다),
+     아무 데나 탭하거나 Escape 로 닫는다. 열려 있는 동안에는 본 화면의
+     '최초 10분 + 막판 10분' 규칙과 상관없이 0.1초까지 실시간으로 갱신한다. */
+  var clockOpen = false, clockHideTimer = null, clockKey = '', clockOv = null;
+
+  function clockNode() { return clockOv || (clockOv = $('clockOverlay')); }
+
+  function clockStatus(p, now) {
+    if (now >= p.depart || now >= p.target) return ['danger', '지각 위험'];
+    if (now >= p.prepStart) return ['warn', '준비 시작 지남'];
+    return ['ok', '여유 있음'];
+  }
+
+  function setClockCount(el, txt, ds) {
+    var key = txt + ds;
+    if (key === clockKey) return;
+    clockKey = key;
+    var sp = el.querySelector('.clock-ds'), tn = el.firstChild;
+    if (sp && tn && tn.nodeType === 3) {
+      if (tn.nodeValue !== txt) tn.nodeValue = txt;
+      if (sp.textContent !== ds) sp.textContent = ds;
+      return;
+    }
+    el.textContent = txt;
+    sp = document.createElement('span');
+    sp.className = 'clock-ds';
+    sp.textContent = ds;
+    el.appendChild(sp);
+  }
+
+  function paintClock(p, now) {
+    var ov = clockNode();
+    if (!ov || !clockOpen) return;
+    var remain = p.depart - now;
+    var passed = remain <= 0;
+
+    var dest = (S.name || '').trim() || (S.addr || '').trim() || '목적지 미입력';
+    if ($('clockDest').textContent !== dest) $('clockDest').textContent = dest;
+    var arrive = (sameDay(p.target, now) ? '' : dayTagShort(p.target) + ' ') + hhmm(p.target) + ' 도착';
+    if ($('clockArrive').textContent !== arrive) $('clockArrive').textContent = arrive;
+
+    var st = clockStatus(p, now);
+    var bd = $('clockBadge');
+    if (bd.className !== 'badge ' + st[0]) bd.className = 'badge ' + st[0];
+    if (bd.textContent !== st[1]) bd.textContent = st[1];
+
+    $('clockLabel').textContent = passed ? '출발 시각 경과' : '출발까지 남은 시간';
+    var count = $('clockCount');
+    count.classList.toggle('late', passed);
+    count.classList.toggle('long', isLongDur(remain));
+    setClockCount(count, (passed ? '+' : '') + fmtDur(remain), fmtDec(remain));
+
+    $('clockDepart').textContent = hhmm(p.depart);
+    $('clockPrep').textContent = hhmm(p.prepStart);
+  }
+
+  /* 도착 시각이 잡힌 일정이 없으면 열지 않고 false 를 돌려준다 */
+  function openClock() {
+    var p = plan();
+    var ov = clockNode();
+    if (!p || !ov) return false;
+    clearTimeout(clockHideTimer);
+    clockOpen = true;
+    clockKey = '';
+    ov.hidden = false;
+    ov.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('clock-open');
+    paintClock(p, new Date());
+    requestAnimationFrame(function () { if (clockOpen) ov.classList.add('show'); });
+    return true;
+  }
+
+  function closeClock() {
+    var ov = clockNode();
+    if (!ov || !clockOpen) return;
+    clockOpen = false;
+    ov.classList.remove('show');
+    ov.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('clock-open');
+    clearTimeout(clockHideTimer);
+    clockHideTimer = setTimeout(function () { if (!clockOpen) ov.hidden = true; }, 340);
+  }
+
   /* ---------- inputs <-> state ---------- */
   function syncInputs() {
     $('destName').value = S.name;
@@ -1834,6 +1998,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       $('mbCount').classList.remove('late');
       $('mbDot').className = 'mb-dot idle';
       renderTimelineEmpty();
+      closeClock();   /* 일정이 비워지면 시계 팝업도 내린다 */
       return;
     }
     var todayDepart = sameDay(p.depart, now);
@@ -1896,6 +2061,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     $('mbCount').classList.toggle('late', passedDepart);
     $('mbDot').className = 'mb-dot ' + (passedTarget || passedDepart ? 'danger' : (now >= p.prepStart ? 'warn' : 'ok'));
 
+    if (clockOpen) paintClock(p, now);
     checkAlarms(p, now);
   }
 
@@ -2065,6 +2231,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     count.classList.toggle('long', isLongDur(remain));
     var txt = (passed ? '+' : '') + fmtDur(remain);
     setCountText(count, txt, showDs ? fmtDec(remain) : null);
+    if (clockOpen) paintClock(p, now);   /* 팝업은 열려 있는 동안 늘 0.1초까지 */
     if (mb.textContent !== txt) mb.textContent = txt;
     mb.classList.toggle('late', passed);
     var lab = passed ? '출발 시각 경과'
@@ -2076,7 +2243,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     /* 상태가 바뀌거나 30초마다 전체 렌더(날씨·경로·배지 갱신) */
     if (sig !== lastSig || now.getTime() - lastRenderAt >= 30000) { lastSig = sig; render(); }
     checkAlarms(p, now);
-    return showDs;
+    return showDs || clockOpen;   /* 팝업이 열려 있으면 100ms 틱을 유지한다 */
   }
 
   /* 0.1초가 켜진 구간(최초·막판 10분)에만 100ms, 가운데 구간은 500ms로 돈다. */
@@ -4542,10 +4709,22 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   autoLocateIfGranted();
   tickLoop();
 
+  /* 최초 로드: 유효한 일정이 있을 때만 시계 팝업을 띄운다 */
+  openClock();
+
+  /* 본 화면 카운트다운을 누르면 시계 팝업을 다시 띄운다 / 팝업 아무 데나 탭하면 닫힌다 */
+  $('countDown').addEventListener('click', function () { openClock(); });
+  $('clockOverlay').addEventListener('click', function () { closeClock(); });
+  document.addEventListener('keydown', function (e) {
+    if (!clockOpen) return;
+    if (e.key === 'Escape' || e.key === 'Esc') closeClock();
+  });
+
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       armDsIntro();   /* 홈 화면 앱처럼 새로고침 없이 돌아온 경우도 '연 시점'으로 본다 */
       render();
+      openClock();    /* 앱으로 복귀하면 유효한 일정이 있는 경우 다시 띄운다 */
       if (S.mode === 'transit' && B.station && B.base && Date.now() - B.ts > 55000) bArrivals();
       if (S.mode === 'transit' && RT.tab === 'subway' && SUB.station && Date.now() - SUB.ts > 45000) subLoad(SUB.station);
       if (wake.want && !wake.sentinel) requestWake();
