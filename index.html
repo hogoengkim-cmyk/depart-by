@@ -1052,6 +1052,9 @@
   }
   .clock-ov[hidden]{display:none}
   .clock-ov.show{opacity:1;pointer-events:auto}
+  /* 출발 알림 배너·토스트는 시계 팝업 위에 뜨도록 올린다(팝업이 떠 있을 때 울리는 알림을 가리지 않게) */
+  .banner{z-index:130}
+  .toast{z-index:140}
   .clock-veil{
     position:absolute;inset:0;background:var(--clock-veil);
     -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
