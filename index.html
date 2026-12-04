@@ -1712,10 +1712,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       (S.origin && (S.origin.name || S.origin.addr)) || ''].join('|');
   }
   /* 일정이 새로 잡히거나 달라지면 최초 10분 창을 다시 연다. */
+  function armDsIntro() { dsIntroUntil = Date.now() + DS_INTRO_MS; }
   function notePlan(p) {
     if (!p) { planSig = null; return; }
     var sig = planSignature(p);
-    if (sig !== planSig) { planSig = sig; dsIntroUntil = Date.now() + DS_INTRO_MS; }
+    if (sig !== planSig) { planSig = sig; armDsIntro(); }
   }
   function decisecondsOn(now, remain) {
     return now.getTime() < dsIntroUntil || remain <= DS_TAIL_MS;
@@ -4543,6 +4544,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
+      armDsIntro();   /* 홈 화면 앱처럼 새로고침 없이 돌아온 경우도 '연 시점'으로 본다 */
       render();
       if (S.mode === 'transit' && B.station && B.base && Date.now() - B.ts > 55000) bArrivals();
       if (S.mode === 'transit' && RT.tab === 'subway' && SUB.station && Date.now() - SUB.ts > 45000) subLoad(SUB.station);
