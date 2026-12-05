@@ -1051,6 +1051,16 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 18px 32px -20px rgba(37,99,235,.9);
   }
   .btn.primary:active{background:var(--accent-btn-2)}
+  /* 출발했어요 / 출발 취소 — 이동 중 전환 */
+  .depart-btn{
+    margin-top:14px;min-height:46px;padding:0 14px;font-size:14.5px;font-weight:800;letter-spacing:-.01em;
+    background:var(--accent-soft);border-color:var(--line-accent);color:var(--accent-ink);
+  }
+  .depart-btn[hidden]{display:none}
+  .depart-btn.on{background:var(--surface-3);border-color:var(--line);color:var(--ink-2);font-weight:700}
+  .depart-btn.small{margin-top:18px;min-height:40px;font-size:13px;border-radius:13px}
+  .badge.move{background:var(--snow-soft);color:var(--snow-ink);border-color:var(--line)}
+  .mb-dot.move{background:var(--accent)}
   .hint{color:var(--muted)}
   .hint b{color:var(--ink-2)}
   .switch > span{background:var(--track-neutral)}
@@ -1152,7 +1162,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
 <div class="minibar" id="minibar" aria-hidden="true">
   <div class="minibar-in">
-    <div class="mb-l"><span>현관 출발</span><b id="mbDepart">--:--</b></div>
+    <div class="mb-l"><span id="mbDepartLbl">현관 출발</span><b id="mbDepart">--:--</b></div>
     <div class="mb-r"><i class="mb-dot idle" id="mbDot"></i><b id="mbCount">--:--:--</b></div>
   </div>
 </div>
@@ -1453,6 +1463,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     <div class="count-label" id="countLabel">출발까지 남은 시간</div>
     <div class="count" id="countDown" aria-live="off">--:--:--</div>
     <div class="count-sub" id="countSub">날짜와 도착 시각을 입력하면 출발 시각이 계산됩니다</div>
+    <button class="btn depart-btn" type="button" id="departBtn" aria-pressed="false" hidden>출발했어요</button>
 
     <div class="alert" id="alertBar" hidden>
       <strong id="alertT">지각 위험</strong>
@@ -1613,9 +1624,10 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     <div class="clock-label" id="clockLabel">출발까지 남은 시간</div>
     <div class="clock-count" id="clockCount">--:--:--</div>
     <div class="clock-times">
-      <div class="hl"><span>현관 출발</span><b id="clockDepart">--:--</b></div>
-      <div><span>준비 시작</span><b id="clockPrep">--:--</b></div>
+      <div class="hl"><span id="clockDepartLbl">현관 출발</span><b id="clockDepart">--:--</b></div>
+      <div><span id="clockPrepLbl">준비 시작</span><b id="clockPrep">--:--</b></div>
     </div>
+    <button class="btn depart-btn small" type="button" id="clockDepartBtn" aria-pressed="false" hidden>출발했어요</button>
     <div class="clock-hint">화면을 탭하면 닫힙니다</div>
   </div>
 </div>
@@ -1722,6 +1734,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       prep: 0,
       wait: 0,
       sound: true,
+      departed: null,
       origin: { name: '', addr: '', lat: null, lng: null },
       destGeo: null,
       recentOrigins: [],
@@ -1758,6 +1771,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (typeof o.prep === 'number') base.prep = num(o.prep, base.prep, 0, 180);
     if (typeof o.wait === 'number') base.wait = num(o.wait, base.wait, 0, 180);
     if (typeof o.sound === 'boolean') base.sound = o.sound;
+    if (o.departed && typeof o.departed === 'object' && typeof o.departed.at === 'number' && isFinite(o.departed.at)) {
+      base.departed = { at: o.departed.at, key: String(o.departed.key || '') };
+    }
     if (o.pin && typeof o.pin === 'object' && typeof o.pin.board === 'number' && typeof o.pin.arr === 'number') {
       base.pin = {
         date: String(o.pin.date || ''), time: String(o.pin.time || ''),
@@ -1850,6 +1866,50 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     };
   }
 
+  /* ---------- 출발했어요 · 이동 중 ----------
+     S.departed = { at: 누른 시각(ms), key: '날짜|도착시각' }.
+     날짜나 도착 시각이 바뀌면 key 가 어김이 나 스스로 풀린다(render 첫머리에서 정리). */
+  function departKey() { return (S.date || '') + '|' + (S.time || ''); }
+  function departedRec() {
+    var d = S.departed;
+    if (!d || typeof d !== 'object' || typeof d.at !== 'number' || !isFinite(d.at)) return null;
+    if (String(d.key || '') !== departKey()) return null;
+    return d;
+  }
+  function isDeparted() { return !!departedRec(); }
+  function dropDeparted() {
+    if (!S.departed) return;
+    S.departed = null;
+    save();
+  }
+  /* 출발 전에는 현관 출발, 출발한 뒤에는 목표 도착까지 센다 */
+  function goalTime(p) { return isDeparted() ? p.target : p.depart; }
+
+  function paintDepartBtns(dep) {
+    var on = !!dep;
+    var txt = on ? '출발 취소' : '출발했어요';
+    ['departBtn', 'clockDepartBtn'].forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      b.hidden = false;
+      if (b.textContent !== txt) b.textContent = txt;
+      var cls = 'btn depart-btn' + (id === 'clockDepartBtn' ? ' small' : '') + (on ? ' on' : '');
+      if (b.className !== cls) b.className = cls;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function setDeparted(on) {
+    var p = plan();
+    if (!p) return;
+    if (on) S.departed = { at: Date.now(), key: departKey() };
+    else S.departed = null;
+    save();
+    render();
+    if (clockOpen) paintClock(plan(), new Date());
+    toast(on ? '출발을 기록했습니다 · 도착까지 남은 시간을 셉니다' : '출발 기록을 취소했습니다');
+  }
+
   function fmtDur(ms) {
     var s = Math.max(0, Math.floor(Math.abs(ms) / 1000));
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -1915,7 +1975,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
   function clockNode() { return clockOv || (clockOv = $('clockOverlay')); }
 
-  function clockStatus(p, now) {
+  function clockStatus(p, now, dep) {
+    if (dep) return now >= p.target ? ['danger', '도착 시각 경과'] : ['move', '이동 중'];
     if (now >= p.depart || now >= p.target) return ['danger', '지각 위험'];
     if (now >= p.prepStart) return ['warn', '준비 시작 지남'];
     return ['ok', '여유 있음'];
@@ -1941,7 +2002,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function paintClock(p, now) {
     var ov = clockNode();
     if (!ov || !clockOpen) return;
-    var remain = p.depart - now;
+    var dep = departedRec();
+    var remain = (dep ? p.target : p.depart) - now;
     var passed = remain <= 0;
 
     var dest = (S.name || '').trim() || (S.addr || '').trim() || '목적지 미입력';
@@ -1949,19 +2011,25 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var arrive = (sameDay(p.target, now) ? '' : dayTagShort(p.target) + ' ') + hhmm(p.target) + ' 도착';
     if ($('clockArrive').textContent !== arrive) $('clockArrive').textContent = arrive;
 
-    var st = clockStatus(p, now);
+    var st = clockStatus(p, now, dep);
     var bd = $('clockBadge');
     if (bd.className !== 'badge ' + st[0]) bd.className = 'badge ' + st[0];
     if (bd.textContent !== st[1]) bd.textContent = st[1];
 
-    $('clockLabel').textContent = passed ? '출발 시각 경과' : '출발까지 남은 시간';
+    $('clockLabel').textContent = dep
+      ? (passed ? '도착 시각 경과' : '도착까지 남은 시간')
+      : (passed ? '출발 시각 경과' : '출발까지 남은 시간');
     var count = $('clockCount');
     count.classList.toggle('late', passed);
     count.classList.toggle('long', isLongDur(remain));
     setClockCount(count, (passed ? '+' : '') + fmtDur(remain), fmtDec(remain));
 
-    $('clockDepart').textContent = hhmm(p.depart);
-    $('clockPrep').textContent = hhmm(p.prepStart);
+    /* 출발 전: 현관 출발 / 준비 시작 · 출발 후: 실제 출발 / 목표 도착 */
+    $('clockDepartLbl').textContent = dep ? '실제 출발' : '현관 출발';
+    $('clockPrepLbl').textContent = dep ? '목표 도착' : '준비 시작';
+    $('clockDepart').textContent = dep ? hhmm(new Date(dep.at)) : hhmm(p.depart);
+    $('clockPrep').textContent = dep ? hhmm(p.target) : hhmm(p.prepStart);
+    paintDepartBtns(dep);
   }
 
   /* 도착 시각이 잡힌 일정이 없으면 열지 않고 false 를 돌려준다 */
@@ -2041,6 +2109,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   /* ---------- render ---------- */
   function render() {
     lastRenderAt = Date.now();
+    if (S.departed && !departedRec()) dropDeparted();   /* 날짜·도착 시각이 바뀌면 출발 기록을 풀린다 */
     var p = plan();
     var now = new Date();
     notePlan(p);
@@ -2080,6 +2149,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       $('mbCount').textContent = '--:--:--';
       $('mbCount').classList.remove('late');
       $('mbDot').className = 'mb-dot idle';
+      $('departBtn').hidden = true;
+      $('clockDepartBtn').hidden = true;
       renderTimelineEmpty();
       closeClock();   /* 일정이 비워지면 시계 팝업도 내린다 */
       return;
@@ -2103,23 +2174,38 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
     renderTimeline(p);
 
-    var remain = p.depart - now;
-    var passedDepart = remain <= 0;
+    var dep = departedRec();          /* 출발 기록이 있으면 '이동 중' */
+    var remain = (dep ? p.target : p.depart) - now;
+    var passedGoal = remain <= 0;
+    var passedDepart = now >= p.depart;
     var passedTarget = now >= p.target;
-    document.querySelector('.cell.hl').classList.toggle('late', passedDepart);
+    document.querySelector('.cell.hl').classList.toggle('late', dep ? passedTarget : passedDepart);
 
-    count.classList.toggle('late', passedDepart);
+    count.classList.toggle('late', passedGoal);
     count.classList.toggle('long', isLongDur(remain));
-    $('countLabel').textContent = passedDepart ? '출발 시각 경과'
-      : (todayDepart ? '출발까지 남은 시간' : dayTagShort(p.depart) + ' 출발까지 남은 시간');
-    setCountText(count, (passedDepart ? '+' : '') + fmtDur(remain),
+    $('countLabel').textContent = dep
+      ? (passedTarget ? '도착 시각 경과' : '도착까지 남은 시간')
+      : (passedDepart ? '출발 시각 경과'
+        : (todayDepart ? '출발까지 남은 시간' : dayTagShort(p.depart) + ' 출발까지 남은 시간'));
+    setCountText(count, (passedGoal ? '+' : '') + fmtDur(remain),
       decisecondsOn(now, remain) ? fmtDec(remain) : null);
 
     var dayPre = todayDepart ? '' : dayTagShort(p.depart) + ' ';
     var arrDayPre = sameDay(p.target, p.depart) ? '' : dayTagShort(p.target) + ' ';
 
     var arriveNow = hhmm(new Date(now.getTime() + (p.travel + p.wait + p.buffer) * 60000));
-    if (passedTarget) {
+    if (dep) {
+      /* 출발한 뒤 — 목표 도착까지 센다 */
+      if (passedTarget) {
+        $('countSub').innerHTML = '목표 도착 <b>' + hhmm(p.target) + '</b>이 지났습니다 · 실제 출발 ' + hhmm(new Date(dep.at));
+        setBadge(badge, 'danger', '도착 시각 경과');
+        showAlert('도착 시각 경과', '목표 도착 ' + hhmm(p.target) + '을 넘겼습니다 · 실제 출발 ' + hhmm(new Date(dep.at)));
+      } else {
+        $('countSub').innerHTML = '실제 출발 <b>' + hhmm(new Date(dep.at)) + '</b> · 목표 도착 ' + arrDayPre + '<b>' + hhmm(p.target) + '</b>';
+        setBadge(badge, 'move', '이동 중');
+        hideAlert();
+      }
+    } else if (passedTarget) {
       $('countSub').innerHTML = '도착 목표 <b>' + hhmm(p.target) + '</b>이 지났습니다 · 지금 출발하면 ' + arriveNow + ' 도착';
       setBadge(badge, 'danger', '지각 위험');
       showAlert('지각 위험', '지금 바로 출발하세요 · 도착 목표 ' + hhmm(p.target) + '도 지났습니다');
@@ -2141,12 +2227,15 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       hideAlert();
     }
 
-    // 상단 요약 바
-    $('mbDepart').textContent = dayPre + hhmm(p.depart);
-    $('mbCount').textContent = (passedDepart ? '+' : '') + fmtDur(remain);
-    $('mbCount').classList.toggle('late', passedDepart);
-    $('mbDot').className = 'mb-dot ' + (passedTarget || passedDepart ? 'danger' : (now >= p.prepStart ? 'warn' : 'ok'));
+    // 상단 요약 바 — 출발한 뒤에는 도착 시각과 도착까지 남은 시간을 보인다
+    $('mbDepartLbl').textContent = dep ? '도착' : '현관 출발';
+    $('mbDepart').textContent = dep ? (arrDayPre + hhmm(p.target)) : (dayPre + hhmm(p.depart));
+    $('mbCount').textContent = (passedGoal ? '+' : '') + fmtDur(remain);
+    $('mbCount').classList.toggle('late', passedGoal);
+    $('mbDot').className = 'mb-dot ' + (passedGoal ? 'danger'
+      : (dep ? 'move' : (now >= p.prepStart ? 'warn' : 'ok')));
 
+    paintDepartBtns(dep);
     if (clockOpen) paintClock(p, now);
     checkAlarms(p, now);
   }
@@ -2221,7 +2310,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var raw = span > 0 ? (now.getTime() - p.prepStart.getTime()) / span * 100 : 100;
     var pct = Math.max(0, Math.min(100, raw));
     pill.style.left = Math.max(12, Math.min(88, pct)) + '%';
-    pill.classList.toggle('late', now >= p.depart);
+    pill.classList.toggle('late', now >= (isDeparted() ? p.target : p.depart));
     var nowTxt = hhmm(now);
     if ($('tlNow').textContent !== nowTxt) $('tlNow').textContent = nowTxt;
   }
@@ -2309,7 +2398,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     notePlan(p);
     if (!p) return false;
     var now = new Date();
-    var remain = p.depart - now;
+    var dep = departedRec();
+    var remain = (dep ? p.target : p.depart) - now;   /* 이동 중이면 목표 도착까지 */
     var passed = remain <= 0;
     var showDs = decisecondsOn(now, remain);
     var count = $('countDown');
@@ -2321,12 +2411,14 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (clockOpen) paintClock(p, now);   /* 팝업은 열려 있는 동안 늘 0.1초까지 */
     if (mb.textContent !== txt) mb.textContent = txt;
     mb.classList.toggle('late', passed);
-    var lab = passed ? '출발 시각 경과'
-      : (sameDay(p.depart, now) ? '출발까지 남은 시간' : dayTagShort(p.depart) + ' 출발까지 남은 시간');
+    var lab = dep
+      ? (now >= p.target ? '도착 시각 경과' : '도착까지 남은 시간')
+      : (passed ? '출발 시각 경과'
+        : (sameDay(p.depart, now) ? '출발까지 남은 시간' : dayTagShort(p.depart) + ' 출발까지 남은 시간'));
     if ($('countLabel').textContent !== lab) $('countLabel').textContent = lab;
     updateMarker(p, now);
 
-    var sig = (now >= p.target ? 'T' : now >= p.depart ? 'D' : now >= p.prepStart ? 'P' : 'O');
+    var sig = (dep ? 'M' : '') + (now >= p.target ? 'T' : now >= p.depart ? 'D' : now >= p.prepStart ? 'P' : 'O');
     /* 상태가 바뀌거나 30초마다 전체 렌더(날씨·경로·배지 갱신) */
     if (sig !== lastSig || now.getTime() - lastRenderAt >= 30000) { lastSig = sig; render(); }
     checkAlarms(p, now);
@@ -2346,7 +2438,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var key = p.depart.getTime() + '|' + p.prepStart.getTime();
     if (key !== alarmKey) { alarmKey = key; fired.prep = false; fired.depart = false; }
     if (!fired.prep && now >= p.prepStart && now - p.prepStart < 90000) { fired.prep = true; fireAlarm('prep', p); }
-    if (!fired.depart && now >= p.depart && now - p.depart < 180000) { fired.depart = true; fireAlarm('depart', p); }
+    if (!fired.depart && !departedRec() && now >= p.depart && now - p.depart < 180000) { fired.depart = true; fireAlarm('depart', p); }
   }
 
   function fireAlarm(kind, p) {
@@ -4602,6 +4694,17 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
   /* ---------- events ---------- */
   $('resetBtn').addEventListener('click', resetAll);
+
+  /* 출발했어요 / 출발 취소 — 시계 팝업 안 버튼은 탭 닫힘과 분리한다(팝업이 닫히지 않고 그 자리에서 전환) */
+  function departToggle(e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    setDeparted(!isDeparted());
+    return false;
+  }
+  $('departBtn').addEventListener('click', departToggle);
+  $('clockDepartBtn').addEventListener('click', departToggle);
+  $('clockDepartBtn').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  $('clockDepartBtn').addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
 
   /* 목적지 기준 편성 카드 — ◀ ▶ 로 앞/뒤 편성 즉시 반영 */
   function pinMove(d) {
