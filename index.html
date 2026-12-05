@@ -1703,7 +1703,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       </div>
       <span class="badge ok" id="clockBadge">여유 있음</span>
     </div>
-    <div class="clock-label" id="clockLabel">출발까지 남은 시간</div>
+    <div class="clock-label" id="clockLabel">남은 시간</div>
     <div class="clock-dial" id="clockDial" aria-hidden="true">
       <svg viewBox="0 0 100 100">
         <circle class="dial-track" cx="50" cy="50" r="35" stroke-width="16" />
@@ -2168,8 +2168,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (bd.textContent !== st[1]) bd.textContent = st[1];
 
     $('clockLabel').textContent = dep
-      ? (passed ? '도착 시각 경과' : '도착까지 남은 시간')
-      : (passed ? '출발 시각 경과' : '출발까지 남은 시간');
+      ? (passed ? '도착 시각 경과' : '남은 시간')
+      : (passed ? '출발 시각 경과' : '남은 시간');
     var count = $('clockCount');
     count.classList.toggle('late', passed);
     count.classList.toggle('long', isLongDur(remain));
