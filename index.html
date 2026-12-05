@@ -1830,7 +1830,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       var pa = new Date(base.getTime() + pin.arr * 60000);
       depart = new Date(pb.getTime() - (pin.pre + buffer) * 60000);
       arrive = new Date(pa.getTime() + (pin.after || 0) * 60000);
-      travel = Math.round((pa - pb) / 60000) + (pin.after || 0);
+      /* 이동 구간 = 현관 출발부터 도착까지(역 여유 + 앞 구간 + 승차 + 하차 뒤 걷기) */
+      travel = Math.round((arrive - depart) / 60000);
       waitMin = 0;
       var prepStart = new Date(depart.getTime() - prepMin * 60000);
       return {
@@ -3979,8 +3980,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       }
       LEG.data = j; LEG.err = '';
       LEG.idx = pinBestIndex();
-      /* 사용자가 이동시간을 직접 고치지 않았으면 추천 편성을 바로 적용한다 */
-      if (!R.manual && pinBest()) pinSet(pinBest(), true);
+      /* 사용자가 이동시간을 직접 고치지 않았고 목표에 맞는 편성이 있으면 바로 적용한다 */
+      if (!R.manual && j.best && pinBest()) pinSet(pinBest(), true);
       else paintPin();
     });
   }
@@ -3988,9 +3989,12 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function pinList() { return (LEG.data && LEG.data.trains) || []; }
   function pinBestIndex() {
     var list = pinList(), b = LEG.data && LEG.data.best, i;
-    if (!b) return 0;
-    for (i = 0; i < list.length; i++) if (list[i].board === b.board) return i;
-    return 0;
+    if (b) {
+      for (i = 0; i < list.length; i++) if (list[i].board === b.board) return i;
+    }
+    /* 목표에 드는 편성이 없으면 그중 가장 늦게 타는 'ok' 편, 없으면 마지막 편을 보여준다 */
+    for (i = list.length - 1; i >= 0; i--) if (list[i].fit === 'ok') return i;
+    return Math.max(0, list.length - 1);
   }
   function pinBest() { var list = pinList(); return list.length ? list[Math.max(0, Math.min(list.length - 1, LEG.idx))] : null; }
   function pinApplied() {
@@ -4017,7 +4021,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       board: b, arr: a, ride: t.ride, fast: !!t.fast, pre: p.pre, after: p.after,
       day: (LEG.data && LEG.data.day && LEG.data.day.label) || '', note: (LEG.data && LEG.data.note) || ''
     };
-    S.minutes.transit = Math.round(t.ride + p.after + p.pre);
+    S.minutes.transit = Math.round(t.ride + p.after + p.pre + (S.buffer.transit || 0));
     S.wait = 0;
     save();
     render();
@@ -4058,7 +4062,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (t.fast) bits.push('<span class="pin-fast">빠른 편</span>');
     if (t.fit === 'late' && t.fast) bits.push('<span class="pin-warn">일반열차면 늦음</span>');
     sub.innerHTML = bits.join(' · ');
-    note.textContent = LEG.data.note || '';
+    note.textContent = (!LEG.data.best ? '도착 목표에 드는 편성이 없습니다 · ' : '') + (LEG.data.note || '');
     btn.disabled = false;
     var on = pinApplied();
     btn.textContent = on ? '적용됨' : '이 편성으로 역산';
