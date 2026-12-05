@@ -746,6 +746,17 @@
     --dial-idle:#2563eb;
     --dial-move:#10b981;
     --dial-late:#dc2626;
+    --dial-near:#f59e0b;
+    --dial-glass-1:rgba(255,255,255,.98);
+    --dial-glass-2:rgba(226,236,251,.92);
+    --dial-glass-3:rgba(196,212,239,.84);
+    --dial-edge:rgba(255,255,255,1);
+    --dial-edge-dim:rgba(96,122,163,.30);
+    --dial-inner:rgba(28,46,78,.26);
+    --dial-drop:rgba(19,31,55,.30);
+    --dial-gloss:rgba(255,255,255,.38);
+    --dial-sheen-1:rgba(255,255,255,.92);
+    --dial-sheen-2:rgba(255,255,255,.22);
     --dial-track:rgba(17,26,43,.09);
     --card:var(--surface-1);
     --bg:transparent;
@@ -812,6 +823,17 @@
     --dial-idle:#4a86ff;
     --dial-move:#34d399;
     --dial-late:#f87171;
+    --dial-near:#fbbf24;
+    --dial-glass-1:rgba(255,255,255,.17);
+    --dial-glass-2:rgba(37,48,70,.62);
+    --dial-glass-3:rgba(15,21,33,.74);
+    --dial-edge:rgba(255,255,255,.22);
+    --dial-edge-dim:rgba(255,255,255,.10);
+    --dial-inner:rgba(0,0,0,.55);
+    --dial-drop:rgba(0,0,0,.62);
+    --dial-gloss:rgba(255,255,255,.20);
+    --dial-sheen-1:rgba(255,255,255,.14);
+    --dial-sheen-2:rgba(255,255,255,.03);
     --dial-track:rgba(255,255,255,.10);
     --card:var(--surface-1);
     }
@@ -875,6 +897,17 @@
     --dial-idle:#4a86ff;
     --dial-move:#34d399;
     --dial-late:#f87171;
+    --dial-near:#fbbf24;
+    --dial-glass-1:rgba(255,255,255,.17);
+    --dial-glass-2:rgba(37,48,70,.62);
+    --dial-glass-3:rgba(15,21,33,.74);
+    --dial-edge:rgba(255,255,255,.22);
+    --dial-edge-dim:rgba(255,255,255,.10);
+    --dial-inner:rgba(0,0,0,.55);
+    --dial-drop:rgba(0,0,0,.62);
+    --dial-gloss:rgba(255,255,255,.20);
+    --dial-sheen-1:rgba(255,255,255,.14);
+    --dial-sheen-2:rgba(255,255,255,.03);
     --dial-track:rgba(255,255,255,.10);
     --card:var(--surface-1);
   }
@@ -1126,20 +1159,46 @@
   .clock-top .badge{flex:0 0 auto;font-size:11px;height:24px;padding:0 9px}
   .clock-label{margin-top:20px;text-align:center;font-size:11.5px;font-weight:700;letter-spacing:.015em;color:var(--muted)}
   .clock-count{
-    margin:3px 0 0;text-align:center;font-size:clamp(38px,12.2vw,52px);line-height:1.08;font-weight:800;
+    margin:12px 0 0;text-align:center;font-size:clamp(38px,12.2vw,52px);line-height:1.08;font-weight:800;
     letter-spacing:-.045em;color:var(--ink);white-space:nowrap;
     font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"lnum" 1;
   }
   .clock-count.late{color:var(--danger)}
   .clock-count.long{font-size:clamp(25px,8.2vw,33px);letter-spacing:-.03em}
-  /* 마이니(minée) 원판 타이머 — 남은 시간 비율만큼 줄어드는 부채꼴 한 호(弧) */
-  .clock-dial{width:80px;height:80px;margin:6px auto 0;position:relative}
-  .clock-dial svg{display:block;width:100%;height:100%;overflow:visible}
+  /* 마이니(minée) 원판 타이머 — 남은 시간 비율만큼 줄어드는 부채꼴 한 호(弧)
+     반투명 유리 디스크(소프트 글래스) 위에 색 호가 떠 있는 모양 */
+  .clock-dial{
+    width:136px;height:136px;margin:14px auto 0;position:relative;border-radius:50%;
+    background:
+      radial-gradient(80% 68% at 30% 18%, var(--dial-glass-1) 0%, rgba(255,255,255,0) 60%),
+      radial-gradient(closest-side at 50% 50%, var(--dial-glass-2) 58%, var(--dial-glass-3) 100%);
+    box-shadow:
+      inset 0 1px 1px var(--dial-edge),
+      inset 0 0 0 1px var(--dial-edge-dim),
+      inset 0 -9px 18px -9px var(--dial-inner),
+      inset 0 9px 16px -12px var(--dial-edge),
+      0 0 0 1px var(--dial-edge-dim),
+      0 14px 30px -14px var(--dial-drop),
+      0 3px 8px -3px var(--dial-drop);
+    -webkit-backdrop-filter:blur(7px) saturate(125%);
+    backdrop-filter:blur(7px) saturate(125%);
+  }
+  /* 유리 윗면의 비스름한 광택 — 호 위를 덮어 호가 유리 밑에 잠긴 느낌을 준다 */
+  .clock-dial::after{
+    content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:linear-gradient(148deg, var(--dial-sheen-1) 0%, var(--dial-sheen-2) 30%, rgba(255,255,255,0) 52%, var(--dial-sheen-2) 82%, var(--dial-sheen-1) 100%);
+  }
+  .clock-dial svg{display:block;width:100%;height:100%;overflow:visible;position:relative;z-index:0}
   .dial-track{fill:none;stroke:var(--dial-track);stroke-width:16}
-  .dial-arc{fill:none;stroke:var(--dial-idle);stroke-width:16;transition:stroke .3s ease}
-  .clock-dial.moved .dial-arc{stroke:var(--dial-move)}
-  .clock-dial.late .dial-arc{stroke:var(--dial-late)}
-  .clock-dial.late{opacity:.85}
+  .dial-arc{fill:none;stroke:var(--dial-idle);stroke-width:16;transition:stroke .35s ease,filter .35s ease}
+  /* 띠 안쪽 가장자리를 스치는 유리 광택선 — 호가 평면이 아니라 볼록하게 보이게 한다 */
+  .dial-arc-gloss{fill:none;stroke:var(--dial-gloss);stroke-width:3.6;stroke-linecap:round;pointer-events:none;filter:blur(.2px)}
+  /* 남은 시간 단계별 색 — 여유(그린) → 다가옴(블루) → 임박(앰버) → 경과(레드) */
+  .clock-dial[data-band="ok"] .dial-arc{stroke:var(--dial-move);filter:drop-shadow(0 2px 4px rgba(16,185,129,.30))}
+  .clock-dial[data-band="soon"] .dial-arc{stroke:var(--dial-idle);filter:drop-shadow(0 2px 4px rgba(37,99,235,.32))}
+  .clock-dial[data-band="near"] .dial-arc{stroke:var(--dial-near);filter:drop-shadow(0 2px 4px rgba(245,158,11,.34))}
+  .clock-dial[data-band="late"] .dial-arc{stroke:var(--dial-late);filter:drop-shadow(0 2px 4px rgba(220,38,38,.34))}
+  .clock-dial.late{opacity:.9}
   /* 0.1초 자리 — tabular-nums에 고정폭이라 자릿수가 바뀌어도 좌우로 흔들리지 않는다 */
   .clock-count .clock-ds{
     display:inline-block;font-size:.5em;font-weight:700;letter-spacing:-.01em;opacity:.6;
@@ -1158,7 +1217,8 @@
   @media (min-width:720px){
     .clock-card{width:min(100%,420px);padding:26px 26px 20px;border-radius:34px}
     .clock-label{margin-top:24px;font-size:12px}
-    .clock-count{font-size:64px}
+    .clock-dial{width:156px;height:156px;margin-top:18px}
+    .clock-count{font-size:64px;margin-top:14px}
     .clock-count.long{font-size:42px}
     .clock-times{margin-top:24px;padding-top:18px}
     .clock-times b{font-size:20px}
@@ -1644,13 +1704,14 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       <span class="badge ok" id="clockBadge">여유 있음</span>
     </div>
     <div class="clock-label" id="clockLabel">출발까지 남은 시간</div>
-    <div class="clock-count" id="clockCount">--:--:--</div>
     <div class="clock-dial" id="clockDial" aria-hidden="true">
       <svg viewBox="0 0 100 100">
         <circle class="dial-track" cx="50" cy="50" r="35" stroke-width="16" />
         <path class="dial-arc" id="dialArc" d="" stroke-width="16" />
+        <path class="dial-arc-gloss" id="dialArcGloss" d="" />
       </svg>
     </div>
+    <div class="clock-count" id="clockCount">--:--:--</div>
     <div class="clock-times">
       <div class="hl"><span id="clockDepartLbl">현관 출발</span><b id="clockDepart">--:--</b></div>
       <div><span id="clockPrepLbl">준비 시작</span><b id="clockPrep">--:--</b></div>
@@ -2004,7 +2065,10 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function clockNode() { return clockOv || (clockOv = $('clockOverlay')); }
 
   function clockStatus(p, now, dep) {
-    if (dep) return now >= p.target ? ['danger', '도착 시각 경과'] : ['move', '이동 중'];
+    if (dep) {
+      if (now >= p.target) return ['danger', '도착 시각 경과'];
+      return [dialBand(p.target - now) === 'near' ? 'warn' : 'move', '이동 중'];
+    }
     if (now >= p.depart || now >= p.target) return ['danger', '지각 위험'];
     if (now >= p.prepStart) return ['warn', '준비 시작 지남'];
     return ['ok', '여유 있음'];
@@ -2028,41 +2092,62 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   /* 마이니 원판 — 남은 시간 비율(0~1).
-     출발 전: (depart − now) / (depart − prepStart) 창(최소 30분·최대 60분)
-     이동 중: (target − now) / (target − 실제 출발) */
+     판은 항상 '최소 60분짜리 한 바퀴'다. 남은 시간이 그 판에서 줄어드는 만큼만 찬다.
+       출발 전: (depart − now) / max(60분, prepStart → depart)
+       이동 중: (target − now) / max(60분, 계획 출발 → 목표 도착)
+     계획된 이동 구간이 60분을 넘는 장거리만 그 구간 전체를 한 바퀴로 본다.
+     버튼을 누른 직후의 '실제 출발'을 분모로 쓰면 남은 시간이 곧 계획 구간이라 늘 꽉 찬 원이 됐다. */
+  var DIAL_MIN_SPAN = 60 * 60000;
   function dialFraction(p, now, dep) {
     var left, span;
     if (dep) {
       left = p.target - now;
-      span = p.target.getTime() - dep.at;
-      if (!(span > 0)) return left > 0 ? 1 : 0;
+      span = p.target.getTime() - p.depart.getTime();
     } else {
       left = p.depart - now;
       span = p.depart.getTime() - p.prepStart.getTime();
-      span = Math.min(Math.max(span, 30 * 60000), 60 * 60000);
     }
+    if (!(span > 0) || !isFinite(span)) span = DIAL_MIN_SPAN;
+    span = Math.max(DIAL_MIN_SPAN, span);
     var f = left / span;
     return f < 0 ? 0 : (f > 1 ? 1 : f);
   }
+  /* 남은 시간 단계 — 20분 초과 여유 / 10분 초과 다가옴 / 10분 이하 임박 / 0 이하 경과 */
+  function dialBand(remain) {
+    if (remain <= 0) return 'late';
+    if (remain <= 10 * 60000) return 'near';
+    if (remain <= 20 * 60000) return 'soon';
+    return 'ok';
+  }
   var DIAL_R = 35;   /* 반지름 50 단위 중 35 — 원판 한가운데 구멍이 남는 띠 */
   /* 12시에서 왼쪽(반시계)으로 f 만큼 열린 부채* — 시간이 줄면 12시로 되감긴다 */
-  function dialPath(f) {
+  function dialPath(f, r) {
+    r = r || DIAL_R;
     var a0 = -Math.PI / 2;                 /* 12시 */
     var a1 = a0 - f * 2 * Math.PI;         /* 반시계 방향 */
     var large = f > 0.5 ? 1 : 0;
-    var x0 = (50 + DIAL_R * Math.cos(a0)).toFixed(2), y0 = (50 + DIAL_R * Math.sin(a0)).toFixed(2);
-    var x1 = (50 + DIAL_R * Math.cos(a1)).toFixed(2), y1 = (50 + DIAL_R * Math.sin(a1)).toFixed(2);
-    return 'M' + x0 + ' ' + y0 + 'A' + DIAL_R + ' ' + DIAL_R + ' 0 ' + large + ' 0 ' + x1 + ' ' + y1;
+    var x0 = (50 + r * Math.cos(a0)).toFixed(2), y0 = (50 + r * Math.sin(a0)).toFixed(2);
+    var x1 = (50 + r * Math.cos(a1)).toFixed(2), y1 = (50 + r * Math.sin(a1)).toFixed(2);
+    return 'M' + x0 + ' ' + y0 + 'A' + r + ' ' + r + ' 0 ' + large + ' 0 ' + x1 + ' ' + y1;
   }
+  var DIAL_GLOSS_R = 31.6;   /* 광택선 — 띠 안쪽 가장자리 */
   function paintDial(p, now, dep, passed) {
     var dial = $('clockDial'), arc = $('dialArc');
     if (!dial || !arc) return;
-    dial.classList.toggle('moved', !!dep);
+    var remain = (dep ? p.target : p.depart) - now;
+    var band = passed ? 'late' : dialBand(remain);
     dial.classList.toggle('late', passed);
+    if (dial.getAttribute('data-band') !== band) dial.setAttribute('data-band', band);
     /* 경과 상태에서는 남은 호가 0이 되어 색이 보이지 않으므로 원판을 가득 채워 붉게 알린다 */
     var f = passed ? 0.9995 : dialFraction(p, now, dep);
-    var d = dialPath(Math.min(f, 0.9995));
+    var ff = Math.min(f, 0.9995);
+    var d = dialPath(ff);
     if (arc.getAttribute('d') !== d) arc.setAttribute('d', d);
+    var gloss = $('dialArcGloss');
+    if (gloss) {
+      var dg = dialPath(ff, DIAL_GLOSS_R);
+      if (gloss.getAttribute('d') !== dg) gloss.setAttribute('d', dg);
+    }
   }
 
   function paintClock(p, now) {
