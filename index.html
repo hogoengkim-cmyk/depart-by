@@ -332,6 +332,28 @@
   .rb-note{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;min-width:0}
   .rb-foot .bus-mini{height:28px;font-size:11px}
 
+  /* 목적지 기준 편성 (시간표 역산) */
+  .pin-box{margin-top:10px;padding:10px 11px;border:1px solid var(--line-accent);border-radius:14px;background:linear-gradient(180deg,var(--surface-1),var(--surface-2))}
+  .pin-box[hidden]{display:none}
+  .pin-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .pin-t{font-size:11px;font-weight:800;color:var(--accent-ink);letter-spacing:.01em}
+  .pin-side{font-size:10px;font-weight:700;color:var(--muted)}
+  .pin-main{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:center;gap:6px;margin-top:7px}
+  .pin-nav{width:30px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface-1);color:var(--ink-2);font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pin-nav:disabled{opacity:.35;cursor:default}
+  .pin-ride{text-align:center;min-width:0}
+  .pin-line{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+  .pin-line .pin-arr{color:var(--accent-ink)}
+  .pin-line .pin-go{color:#b8c2d2;font-size:14px;font-weight:800;padding:0 1px}
+  .pin-sub{margin-top:3px;font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+  .pin-sub .pin-fast{color:var(--ok-ink)}
+  .pin-sub .pin-warn{color:var(--warn)}
+  .pin-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .pin-note{font-size:10px;font-weight:600;color:var(--muted);line-height:1.4;min-width:0}
+  .pin-apply{flex:0 0 auto;height:28px;padding:0 10px;border:0;border-radius:9px;background:var(--accent-btn-1, #2f6bff);color:#fff;font-size:11px;font-weight:800;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pin-apply[data-on="1"]{background:var(--ok-soft);color:var(--ok-ink);box-shadow:inset 0 0 0 1px var(--line)}
+  .pin-apply[disabled]{background:var(--surface-4);color:var(--muted);box-shadow:none}
+
   /* 지하철 도착 행 */
   .sw-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;padding:10px 2px;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .sw-row:first-child{border-top:0}
@@ -369,6 +391,7 @@
   .tr-time{display:flex;align-items:baseline;gap:5px;font-size:13.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
   .tr-time span{font-size:10.5px;font-weight:600;color:var(--muted)}
   .tr-sub{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tr-fit{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:6px;background:var(--ok-soft);color:var(--ok-ink);font-size:9.5px;font-weight:800;letter-spacing:0}
   .tr-fare{font-size:11.5px;font-weight:700;color:var(--ink-2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .tr-fare span{display:block;font-size:10px;font-weight:600;color:var(--muted)}
 
@@ -1278,6 +1301,24 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         </div>
         <div class="rb-sum" id="routeSum"></div>
         <div class="rb-chips" id="routeBadges"></div>
+        <div class="pin-box" id="pinBox" hidden>
+          <div class="pin-h">
+            <span class="pin-t">목적지 기준 편성</span>
+            <span class="pin-side" id="pinSide"></span>
+          </div>
+          <div class="pin-main">
+            <button class="pin-nav" type="button" id="pinPrev" aria-label="앞 편성 보기">◀</button>
+            <div class="pin-ride">
+              <div class="pin-line" id="pinLine">시간표 확인 중…</div>
+              <div class="pin-sub" id="pinSub"></div>
+            </div>
+            <button class="pin-nav" type="button" id="pinNext" aria-label="뒤 편성 보기">▶</button>
+          </div>
+          <div class="pin-foot">
+            <span class="pin-note" id="pinNote"></span>
+            <button class="pin-apply" type="button" id="pinApply">이 편성으로 역산</button>
+          </div>
+        </div>
         <div class="rb-foot">
           <span class="rb-note" id="routeNote">출발지·목적지 좌표로 자동 계산합니다</span>
           <button class="bus-mini" type="button" id="routeRefresh">경로 새로고침</button>
@@ -1717,6 +1758,15 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (typeof o.prep === 'number') base.prep = num(o.prep, base.prep, 0, 180);
     if (typeof o.wait === 'number') base.wait = num(o.wait, base.wait, 0, 180);
     if (typeof o.sound === 'boolean') base.sound = o.sound;
+    if (o.pin && typeof o.pin === 'object' && typeof o.pin.board === 'number' && typeof o.pin.arr === 'number') {
+      base.pin = {
+        date: String(o.pin.date || ''), time: String(o.pin.time || ''),
+        from: String(o.pin.from || ''), to: String(o.pin.to || ''), line: String(o.pin.line || ''),
+        board: num(o.pin.board, 0, 0, 1500), arr: num(o.pin.arr, 0, 0, 1500),
+        ride: num(o.pin.ride, 0, 0, 600), pre: num(o.pin.pre, 0, 0, 600), after: num(o.pin.after, 0, 0, 600),
+        fast: !!o.pin.fast, day: String(o.pin.day || ''), note: String(o.pin.note || '')
+      };
+    }
 
     if (o.origin && typeof o.origin === 'object') {
       base.origin.name = typeof o.origin.name === 'string' ? o.origin.name : '';
@@ -1771,8 +1821,27 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var buffer = Math.round(S.buffer[S.mode] || 0);
     var prepMin = Math.round(S.prep);
     var waitMin = (S.mode === 'transit') ? Math.round(S.wait || 0) : 0;
-    var depart = new Date(t.getTime() - (travel + waitMin + buffer) * 60000);
-    var arrive = new Date(depart.getTime() + (waitMin + travel) * 60000);
+    var pin = activePin();
+    var depart, arrive;
+    if (pin) {
+      /* 목적지 기준 편성에 고정된 동선: 편성 출발 시각에서 앞 구간과 역 여유를 거꾸로 뺀다 */
+      var base = new Date(t.getTime()); base.setHours(0, 0, 0, 0);
+      var pb = new Date(base.getTime() + pin.board * 60000);
+      var pa = new Date(base.getTime() + pin.arr * 60000);
+      depart = new Date(pb.getTime() - (pin.pre + buffer) * 60000);
+      arrive = new Date(pa.getTime() + (pin.after || 0) * 60000);
+      travel = Math.round((pa - pb) / 60000) + (pin.after || 0);
+      waitMin = 0;
+      var prepStart = new Date(depart.getTime() - prepMin * 60000);
+      return {
+        target: t, travel: travel, buffer: buffer, prepMin: prepMin, wait: waitMin, depart: depart,
+        arrive: arrive, prepStart: prepStart, pin: pin, pinBoard: pb, pinArr: pa,
+        slack: Math.round((t - arrive) / 60000),
+        total: prepMin + (travel + buffer)
+      };
+    }
+    depart = new Date(t.getTime() - (travel + waitMin + buffer) * 60000);
+    arrive = new Date(depart.getTime() + (waitMin + travel) * 60000);
     var prepStart = new Date(depart.getTime() - prepMin * 60000);
     return {
       target: t, travel: travel, buffer: buffer, prepMin: prepMin, wait: waitMin, depart: depart,
@@ -2024,9 +2093,12 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     $('prepTime').textContent = hhmm(p.prepStart);
     $('departNote').textContent = dayWord(p.depart) + ' · 도착 ' + hhmm(p.target);
     $('prepNote').textContent = '출발 ' + p.prepMin + '분 전';
-    $('formula').textContent = hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분' +
-      (p.wait ? ' − 대기 ' + p.wait + '분' : '') + ' − 여유 ' + p.buffer + '분 − 준비 ' + p.prepMin +
-      '분 = ' + hhmm(p.prepStart) + ' 준비 시작';
+    $('formula').textContent = p.pin
+      ? (p.pin.from + ' ' + hhmm(p.pinBoard) + ' 편성 → ' + p.pin.to + ' ' + hhmm(p.pinArr) +
+         ' · 앞 구간 ' + p.pin.pre + '분 + 역 여유 ' + p.buffer + '분 = ' + hhmm(p.depart) + ' 현관')
+      : (hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분' +
+        (p.wait ? ' − 대기 ' + p.wait + '분' : '') + ' − 여유 ' + p.buffer + '분 − 준비 ' + p.prepMin +
+        '분 = ' + hhmm(p.prepStart) + ' 준비 시작');
 
     renderTimeline(p);
 
@@ -2107,11 +2179,12 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   function renderTimeline(p) {
-    var total = Math.max(1, p.prepMin + p.wait + p.travel + p.buffer);
+    var segBuf = p.pin ? Math.max(0, p.slack || 0) : p.buffer;
+    var total = Math.max(1, p.prepMin + p.wait + p.travel + segBuf);
     setSeg($('seg1'), p.prepMin, total);
     setSeg($('seg4'), p.wait, total);
     setSeg($('seg2'), p.travel, total);
-    setSeg($('seg3'), p.buffer, total);
+    setSeg($('seg3'), segBuf, total);
     $('tl0').textContent = hhmm(p.prepStart);
     $('tl1').textContent = hhmm(p.depart);
     $('tl2').textContent = hhmm(p.arrive);
@@ -2120,7 +2193,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     $('keyWait').textContent = p.wait + '분';
     $('keyWaitItem').hidden = !p.wait;
     $('keyMove').textContent = p.travel + '분';
-    $('keyBuf').textContent = p.buffer + '분';
+    $('keyBuf').textContent = segBuf + '분';
     updateMarker(p, new Date());
   }
 
@@ -3831,6 +3904,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       if (changed) render();
       else { paintRoute(); rtSide(); }
       subFromRoute(routes[0]);
+      legFetch(true);
     });
   }
 
@@ -3838,6 +3912,159 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function routeReset() {
     R.manual = false; R.tried = ''; R.err = '';
     R.key = ''; R.routes = null; R.at = 0;
+    LEG.data = null; LEG.key = ''; LEG.na = true; S.pin = null;
+  }
+
+  /* ---------- 목적지 기준 편성 (간선 시간표 역산) ----------
+     도착 시각에서 거꾸로: 하차역 도착 시각표 → 승차역 출발 시각 → 현관 출발.
+     앞 구간(첫 역까지 걷기 제외)은 ODsay 구간 시간을 그대로 쓴다. */
+  var LEG = { busy: false, err: '', data: null, key: '', idx: 0, na: false };
+
+  function legStepIndex(route) {
+    var steps = (route && route.steps) || [], pick = -1, i;
+    for (i = 0; i < steps.length; i++) {
+      if (steps[i].mode !== 'subway') continue;
+      if (pick < 0 || (+steps[i].sectionTime || 0) > (+steps[pick].sectionTime || 0)) pick = i;
+    }
+    return pick;
+  }
+
+  function legParams(route) {
+    var i = legStepIndex(route);
+    if (i < 0) return null;
+    var steps = route.steps, st = steps[i];
+    if (!st.from || !st.to) return null;
+    var pre = 0, after = 0, k;
+    for (k = 0; k < steps.length; k++) {
+      if (k < i) {
+        /* 집 → 첫 역 걷는 시간은 '역·정류장 여유'와 겹치므로 앞 구간에서 뺀다 */
+        if (k === 0 && steps[k].mode === 'walk') continue;
+        pre += (+steps[k].sectionTime || 0);
+      } else if (k > i) {
+        after += (+steps[k].sectionTime || 0);
+      }
+    }
+    return {
+      i: i, pre: pre, after: after, from: st.from, to: st.to,
+      line: (st.lines && st.lines[0]) || '', ride: Math.round(+st.sectionTime || 0)
+    };
+  }
+
+  function legKey(p) { return [p.from, p.to, p.line, S.date, S.time].join('|'); }
+
+  function legFetch(force) {
+    var route = (R.routes && R.routes[0]) || null;
+    var p = (S.mode === 'transit' && S.date && S.time) ? legParams(route) : null;
+    if (!p) {
+      LEG.data = null; LEG.busy = false; LEG.err = ''; LEG.key = ''; LEG.na = true;
+      paintPin();
+      return;
+    }
+    LEG.na = false;
+    var key = legKey(p);
+    if (LEG.key === key && (LEG.busy || (!force && LEG.data))) { paintPin(); return; }
+    LEG.key = key; LEG.busy = true; LEG.err = ''; LEG.idx = 0;
+    paintPin();
+    bGet('/leg-plan', {
+      from: p.from, to: p.to, line: p.line, date: S.date, arrive: S.time,
+      walk: p.after, ride: p.ride, pre: p.pre
+    }, 15000).then(function (j) {
+      if (LEG.key !== key) return;   /* 그 사이 출발지·시각이 바뀌었으면 버린다 */
+      LEG.busy = false;
+      if (!j || j.ok === false || j.supported === false) {
+        LEG.data = null;
+        LEG.err = (j && j.message) || '시간표를 불러오지 못했습니다';
+        paintPin();
+        return;
+      }
+      LEG.data = j; LEG.err = '';
+      LEG.idx = pinBestIndex();
+      /* 사용자가 이동시간을 직접 고치지 않았으면 추천 편성을 바로 적용한다 */
+      if (!R.manual && pinBest()) pinSet(pinBest(), true);
+      else paintPin();
+    });
+  }
+
+  function pinList() { return (LEG.data && LEG.data.trains) || []; }
+  function pinBestIndex() {
+    var list = pinList(), b = LEG.data && LEG.data.best, i;
+    if (!b) return 0;
+    for (i = 0; i < list.length; i++) if (list[i].board === b.board) return i;
+    return 0;
+  }
+  function pinBest() { var list = pinList(); return list.length ? list[Math.max(0, Math.min(list.length - 1, LEG.idx))] : null; }
+  function pinApplied() {
+    var p = activePin(), t = pinBest();
+    return !!(p && t && p.board === pinMin(t.board) && p.arr === pinMin(t.arr));
+  }
+  function pinMin(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
+
+  function activePin() {
+    var p = S.pin;
+    if (!p || typeof p !== 'object' || S.mode !== 'transit') return null;
+    if (p.date !== S.date || p.time !== S.time) return null;
+    if (!(p.board >= 0) || !(p.arr >= 0)) return null;
+    return p;
+  }
+
+  function pinSet(t, silent) {
+    var p = legParams((R.routes && R.routes[0]) || null);
+    if (!t || !p) return;
+    var b = pinMin(t.board), a = pinMin(t.arr);
+    if (b < 0 || a < 0) return;
+    S.pin = {
+      date: S.date, time: S.time, from: p.from, to: p.to, line: p.line,
+      board: b, arr: a, ride: t.ride, fast: !!t.fast, pre: p.pre, after: p.after,
+      day: (LEG.data && LEG.data.day && LEG.data.day.label) || '', note: (LEG.data && LEG.data.note) || ''
+    };
+    S.minutes.transit = Math.round(t.ride + p.after + p.pre);
+    S.wait = 0;
+    save();
+    render();
+    if (!silent) toast('편성 적용 · ' + t.board + ' ' + p.from + ' → ' + t.arr + ' ' + p.to);
+  }
+
+  function paintPin() {
+    var box = $('pinBox');
+    if (!box) return;
+    box.hidden = (S.mode !== 'transit' || LEG.na);
+    if (box.hidden) return;
+    var day = $('pinSide'), line = $('pinLine'), sub = $('pinSub'), note = $('pinNote'), btn = $('pinApply');
+    var prev = $('pinPrev'), next = $('pinNext');
+    if (LEG.busy && !pinList().length) {
+      day.textContent = '';
+      line.textContent = '시간표 확인 중…';
+      sub.textContent = ''; note.textContent = '';
+      btn.disabled = true; btn.textContent = '시간표 확인 중';
+      prev.disabled = true; next.disabled = true;
+      return;
+    }
+    if (LEG.err || !pinList().length) {
+      day.textContent = '';
+      line.textContent = LEG.err || '시간표 편성이 없습니다';
+      sub.textContent = '';
+      note.textContent = '이 구간은 시간표 역산을 지원하지 않습니다';
+      btn.disabled = true; btn.textContent = '역산 불가';
+      prev.disabled = true; next.disabled = true;
+      return;
+    }
+    var list = pinList(), i = Math.max(0, Math.min(list.length - 1, LEG.idx)), t = list[i];
+    day.textContent = (LEG.data.day && LEG.data.day.label) || '';
+    line.innerHTML = '<span>' + esc(t.board) + '</span><span class="pin-go"> → </span><span class="pin-arr">' + esc(t.arr) + '</span>';
+    var bits = [];
+    bits.push(esc(LEG.data.from.name) + ' → ' + esc(LEG.data.to.name));
+    if (LEG.data.from.route) bits.push(esc(LEG.data.from.route));
+    bits.push(t.ride + '분');
+    if (t.fast) bits.push('<span class="pin-fast">빠른 편</span>');
+    if (t.fit === 'late' && t.fast) bits.push('<span class="pin-warn">일반열차면 늦음</span>');
+    sub.innerHTML = bits.join(' · ');
+    note.textContent = LEG.data.note || '';
+    btn.disabled = false;
+    var on = pinApplied();
+    btn.textContent = on ? '적용됨' : '이 편성으로 역산';
+    if (on) btn.setAttribute('data-on', '1'); else btn.removeAttribute('data-on');
+    prev.disabled = i <= 0;
+    next.disabled = i >= list.length - 1;
   }
 
   function trainDateChanged() {
@@ -3852,15 +4079,16 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!box) return;
     var on = S.mode === 'transit';
     box.hidden = !on;
-    if (!on) return;
+    if (!on) { LEG.data = null; paintPin(); return; }
     var key = routeKey();
     if (!key) {
       if (R.busy) return;
       R.key = ''; R.routes = null; R.err = ''; R.tried = '';
+      LEG.data = null; LEG.key = ''; LEG.na = true; paintPin();
       paintRoute();
       return;
     }
-    if (R.key === key && R.routes) { paintRoute(); return; }
+    if (R.key === key && R.routes) { paintRoute(); legFetch(false); return; }
     if (R.busy) { paintRoute(); return; }
     if (R.tried === key && R.err) { paintRoute(); return; }
     routeFetch(key);
@@ -4088,12 +4316,25 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function trainRowHtml(t, i) {
     var dur = trainDur(t.depAt, t.arrAt);
     var fare = t.fare > 0 ? comma(t.fare) + '원' : '운임 정보 없음';
+    var slack = trainSlack(t);
+    var fit = (slack !== null && slack >= 0 && slack <= 180)
+      ? '<span class="tr-fit">약속 ' + slack + '분 전</span>' : '';
     return '<button class="tr-list-item" type="button" data-train-row="' + i + '">' +
       '<span class="tr-grade ' + trainGradeClass(t.grade) + '">' + esc(t.grade || '열차') + '</span>' +
       '<span><span class="tr-time">' + esc(trainHH(t.depAt)) + ' <span>→</span> ' + esc(trainHH(t.arrAt)) + '</span>' +
-        '<span class="tr-sub">' + esc(dur) + (t.no ? ' · ' + esc(t.no) : '') + '</span></span>' +
+        '<span class="tr-sub">' + esc(dur) + (t.no ? ' · ' + esc(t.no) : '') + '</span>' + fit + '</span>' +
       '<span class="tr-fare">' + esc(fare) + '<span>편도</span></span>' +
       '</button>';
+  }
+
+  /* 열차가 약속 시각보다 얼마나 앞서 도착하는지 (분). 같은 날짜일 때만 계산한다. */
+  function trainSlack(t) {
+    var p = targetDate();
+    if (!p) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(t.arrAt || '');
+    if (!m) return null;
+    var a = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    return Math.round((p - a) / 60000);
   }
 
   function trainPaint() {
@@ -4121,9 +4362,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!t) return;
     var txt = (t.grade || '') + ' ' + (t.no || '') + ' ' + trainHH(t.depAt) + ' ' + (t.dep || '') +
       ' → ' + trainHH(t.arrAt) + ' ' + (t.arr || '');
+    var slack = trainSlack(t);
+    var tail = (slack !== null && slack >= 0 && slack <= 180) ? ' · 약속보다 ' + slack + '분 앞 도착' : '';
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () { toast('복사했습니다 · ' + txt); }, function () { toast(txt); });
-    } else toast(txt);
+      navigator.clipboard.writeText(txt).then(function () { toast('복사했습니다 · ' + txt + tail); }, function () { toast(txt + tail); });
+    } else toast(txt + tail);
   }
 
   /* ---------- 실시간 교통 탭 ---------- */
@@ -4333,6 +4576,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     /* 추천 경로·실시간 지하철·열차: 선택·결과만 비운다 */
     R.manual = false; R.tried = ''; R.err = '';
     R.key = ''; R.routes = null; R.at = 0;
+    LEG.data = null; LEG.key = ''; LEG.idx = 0; LEG.err = ''; LEG.busy = false;
     SUB.station = ''; SUB.rows = []; SUB.ts = 0; SUB.err = ''; SUB.busy = false; SUB.touched = false;
     TRAIN.dep = ''; TRAIN.arr = ''; TRAIN.trains = []; TRAIN.err = ''; TRAIN.ts = 0; TRAIN.busy = false;
     if ($('trainDep')) $('trainDep').value = '';
@@ -4354,6 +4598,20 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
   /* ---------- events ---------- */
   $('resetBtn').addEventListener('click', resetAll);
+
+  /* 목적지 기준 편성 카드 — ◀ ▶ 로 앞/뒤 편성 즉시 반영 */
+  function pinMove(d) {
+    var list = pinList();
+    if (!list.length) return;
+    var i = Math.max(0, Math.min(list.length - 1, LEG.idx + d));
+    if (i === LEG.idx) return;
+    LEG.idx = i;
+    if (activePin() || !R.manual) pinSet(list[i], true);
+    else paintPin();
+  }
+  $('pinPrev').addEventListener('click', function () { pinMove(-1); });
+  $('pinNext').addEventListener('click', function () { pinMove(1); });
+  $('pinApply').addEventListener('click', function () { if (pinBest()) pinSet(pinBest(), false); });
 
   $('icsFile').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
@@ -4383,8 +4641,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     S.date = e.target.value || ''; save(); render();
     /* 날짜를 바꿔도 이미 보여준 열차표가 있으면 그 날짜로 다시 불러온다 */
     trainDateChanged();
+    legFetch(true);
   });
-  $('arriveTime').addEventListener('change', function (e) { S.time = e.target.value || ''; save(); render(); });
+  $('arriveTime').addEventListener('change', function (e) { S.time = e.target.value || ''; save(); render(); legFetch(true); });
 
   var origTimer = null;
   var destGeoDelay = null;
@@ -4475,7 +4734,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   $('travelRange').addEventListener('input', function (e) {
     var v = +e.target.value;
     S.minutes[S.mode] = v;
-    if (S.mode === 'transit') R.manual = true;
+    if (S.mode === 'transit') { R.manual = true; S.pin = null; }
     save();
     $('travelNum').value = v;
     render();
@@ -4485,7 +4744,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!isFinite(v)) v = 0;
     v = Math.max(0, Math.min(600, v));
     S.minutes[S.mode] = v;
-    if (S.mode === 'transit') R.manual = true;
+    if (S.mode === 'transit') { R.manual = true; S.pin = null; }
     save();
     $('travelRange').value = Math.min(v, 180);
     render();
@@ -4500,6 +4759,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         S.buffer[S.mode] = Math.max(0, Math.min(M.buf.max, Math.round(S.buffer[S.mode] + d * M.buf.step)));
       } else if (k === 'wait') {
         S.wait = Math.max(0, Math.min(180, Math.round((S.wait || 0) + d * 5)));
+        S.pin = null;   /* 배차 대기를 직접 고치면 편성 고정을 풀어 준다 */
       } else {
         S.prep = Math.max(0, Math.min(180, Math.round(S.prep + d * 5)));
       }
@@ -4511,6 +4771,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     b.addEventListener('click', function () {
       var val = +String(b.dataset.wait).split(':')[1] || 0;
       S.wait = Math.max(0, Math.min(180, val));
+      S.pin = null;
       save(); syncStepUI(); render();
       var pp = plan();
       toast('환승·배차 대기 ' + Math.round(S.wait) + '분' + (pp ? ' · 출발 ' + hhmm(pp.depart) : ''));
