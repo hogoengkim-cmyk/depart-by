@@ -160,6 +160,26 @@
   .ac-note.warn{color:var(--warn);background:var(--warn-soft);border:1px solid #f4e4cf;border-radius:11px;padding:8px 11px;margin-top:9px}
   .ac-note.busy{color:var(--accent-ink)}
 
+  /* 저장 목적지 불러오기 — 목적지 입력칸 옆 버튼 + 바로 아래 패널 */
+  .srch-btn-load{min-width:84px;padding:0 10px;gap:5px}
+  .load-badge{
+    display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;
+    border-radius:99px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;line-height:1;
+    letter-spacing:0;font-variant-numeric:tabular-nums;
+  }
+  .load-badge[hidden]{display:none}
+  .dp-scroll{max-height:228px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .dp-scroll.more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 20px),rgba(0,0,0,.12));mask-image:linear-gradient(180deg,#000 calc(100% - 20px),rgba(0,0,0,.12))}
+  .dp-scroll .ac-item:first-child{border-top:0}
+  .dp-empty{padding:13px 12px;font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:500}
+  .dp-save{
+    display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px;
+    border:0;border-top:1px dashed #e4eaf4;background:#fbfcfe;font-family:inherit;font-size:12.5px;
+    font-weight:700;color:var(--accent-ink);letter-spacing:-.01em;cursor:pointer;
+  }
+  .dp-save:active{background:#eef4ff}
+  .dp-save svg{width:13px;height:13px;flex:0 0 auto}
+
   .chips{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px}
   .chip{
     height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;
@@ -1001,6 +1021,8 @@
   .ac,.ac-item{background:var(--surface-1)}
   .ac-h{background:var(--surface-3);border-bottom-color:var(--line)}
   .ac-item{border-top-color:var(--line-faint)}
+  .dp-save{background:var(--surface-3);border-top-color:var(--line-faint)}
+  .dp-save:active{background:var(--surface-accent)}
 
   /* segmented controls */
   .seg,.rt-seg{
@@ -1272,7 +1294,22 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
     <div class="field">
       <label for="destName">목적지</label>
-      <input id="destName" type="text" placeholder="예: 서울시청" autocomplete="off" />
+      <div class="input-row">
+        <input id="destName" type="text" placeholder="예: 서울시청" autocomplete="off" />
+        <button class="srch-btn srch-btn-load" type="button" id="destLoadBtn" aria-controls="destPick" aria-expanded="false" aria-label="저장한 목적지 불러오기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2v9"/><path d="M8.3 9.9 12 13.6l3.7-3.7"/><path d="M5 18.2h14"/></svg>
+          <span>불러오기</span>
+          <span class="load-badge" id="destLoadN" hidden></span>
+        </button>
+      </div>
+      <div class="ac" id="destPick" hidden>
+        <div class="ac-h"><span>저장한 목적지</span><span id="destPickCount"></span></div>
+        <div class="dp-scroll" id="destPickList"></div>
+        <button class="dp-save" type="button" id="destPickSave">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          현재 목적지 저장
+        </button>
+      </div>
     </div>
     <div class="field">
       <label for="destAddr">주소 <em>· 지도 검색에 사용</em></label>
@@ -3661,6 +3698,76 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   /* ---------- recents (destinations) ---------- */
+
+  /* 저장 목적지 불러오기 패널(목적지 옆 버튼) — 7번 카드와 S.recents를 공유한다 */
+  function destPickOpen() { return !$('destPick').hidden; }
+
+  function hideDestPick() {
+    var p = $('destPick');
+    if (!p || p.hidden) return;
+    p.hidden = true;
+    $('destLoadBtn').setAttribute('aria-expanded', 'false');
+  }
+
+  function showDestPick() {
+    addrHideList('dest');
+    $('destPick').hidden = false;
+    $('destLoadBtn').setAttribute('aria-expanded', 'true');
+    paintDestPick();
+  }
+
+  function paintDestPick() {
+    var n = S.recents.length;
+    var badge = $('destLoadN');
+    badge.hidden = n === 0;
+    badge.textContent = n > 9 ? '9+' : String(n);
+    $('destPickCount').textContent = n ? n + '곳' : '';
+
+    var list = $('destPickList');
+    list.innerHTML = '';
+    list.scrollTop = 0;
+    if (!n) {
+      list.classList.remove('more');
+      var em = document.createElement('div');
+      em.className = 'dp-empty';
+      em.textContent = '아직 저장한 목적지가 없습니다. 목적지·주소를 입력한 뒤 아래 현재 목적지 저장을 눌러 보세요.';
+      list.appendChild(em);
+      return;
+    }
+    S.recents.forEach(function (r, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ac-item';
+      b.setAttribute('data-dp', String(i));
+      var nm = document.createElement('b');
+      nm.textContent = r.name || r.addr || '목적지';
+      b.appendChild(nm);
+      var sub = (r.addr || '') + (r.time ? ((r.addr ? ' · ' : '') + '도착 ' + r.time) : '');
+      if (sub) {
+        var ad = document.createElement('span');
+        ad.textContent = sub;
+        b.appendChild(ad);
+      }
+      list.appendChild(b);
+    });
+    list.classList.toggle('more', list.scrollHeight > list.clientHeight + 4);
+  }
+
+  function applyRecent(i) {
+    var r = S.recents[i];
+    if (!r) return;
+    S.name = r.name || '';
+    S.addr = r.addr || '';
+    if (r.time) S.time = r.time;
+    S.destGeo = null;
+    save();
+    syncInputs();
+    render();
+    primeGeo();
+    hideDestPick();
+    toast('목적지를 불러왔습니다.');
+  }
+
   function renderRecents() {
     var list = $('recentList');
     list.innerHTML = '';
@@ -3711,12 +3818,18 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       row.appendChild(del);
       list.appendChild(row);
     });
+    paintDestPick();
   }
 
   function saveCurrent() {
     var name = (S.name || '').trim();
     var addr = (S.addr || '').trim();
-    if (!name && !addr) { toast('목적지를 입력하세요'); return; }
+    if (!name && !addr) {
+      toast('목적지를 입력하세요');
+      var inp = $('destName');
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
     var same = S.recents.findIndex(function (r) { return r.name === name && r.addr === addr; });
     if (same >= 0) S.recents.splice(same, 1);
     S.recents.unshift({ name: name, addr: addr, time: S.time });
@@ -4935,7 +5048,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   });
 
   /* 주소 검색: 버튼·Enter·후보 탭·바깥 탭으로 닫기 */
-  $('destFindBtn').addEventListener('click', function () { findAddr('dest'); });
+  $('destFindBtn').addEventListener('click', function () { hideDestPick(); findAddr('dest'); });
   $('originFindBtn').addEventListener('click', function () { findAddr('origin'); });
   [['destAddr', 'dest'], ['destName', 'dest'], ['originName', 'origin']].forEach(function (pair) {
     $(pair[0]).addEventListener('keydown', function (e) {
@@ -5190,6 +5303,34 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }, 15000);
 
   $('saveBtn').addEventListener('click', saveCurrent);
+
+  /* 목적지 옆 '불러오기' — 저장 목적지 패널 열기/닫기·선택·저장 */
+  $('destLoadBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (destPickOpen()) hideDestPick(); else showDestPick();
+  });
+  $('destPickList').addEventListener('click', function (e) {
+    var b = (e.target && e.target.closest) ? e.target.closest('[data-dp]') : null;
+    if (!b) return;
+    applyRecent(+b.getAttribute('data-dp'));
+  });
+  $('destPickList').addEventListener('scroll', function () {
+    var el = this;
+    el.classList.toggle('more', el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+  });
+  $('destPickSave').addEventListener('click', function (e) {
+    e.stopPropagation();
+    saveCurrent();
+  });
+  document.addEventListener('click', function (e) {
+    var p = $('destPick'), b = $('destLoadBtn');
+    if (!p || p.hidden) return;
+    if (p.contains(e.target) || b.contains(e.target)) return;
+    hideDestPick();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Esc') hideDestPick();
+  });
 
   /* ---------- scroll state ---------- */
   window.addEventListener('scroll', function () {
