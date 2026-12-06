@@ -1247,6 +1247,52 @@
     .clock-hint{margin-top:18px;font-size:11.5px}
   }
 
+  /* ---------- 시외버스 구간 ---------- */
+  .ix-toggle{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 5px 0 11px;border-radius:999px;border:1px solid var(--line);background:#f6f7f9;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .14s,border-color .14s,color .14s}
+  .ix-toggle i{position:relative;width:34px;height:20px;border-radius:99px;background:#d5dae3;transition:background .16s}
+  .ix-toggle i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.25);transition:transform .16s}
+  .ix-toggle[aria-checked=true]{background:var(--accent-soft);border-color:#bcd0f7;color:var(--accent-ink)}
+  .ix-toggle[aria-checked=true] i{background:var(--accent)}
+  .ix-toggle[aria-checked=true] i::after{transform:translateX(14px)}
+  .ix-body[hidden]{display:none}
+  .ix-note{font-size:11px;line-height:1.5;color:var(--muted);font-weight:500;margin:3px 2px 12px}
+  .ix-buf{padding:2px 0 0}
+  .ix-legs{display:grid;gap:8px;margin-top:14px}
+  .ix-leg{padding:10px 12px 9px;border:1px solid var(--line);border-radius:13px;background:#fbfcfe}
+  .ix-leg-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ix-leg-t{font-size:11.5px;font-weight:700;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ix-leg-t b{color:var(--ink-2);font-weight:700}
+  .ix-leg-v{display:flex;align-items:baseline;gap:3px;flex:0 0 auto}
+  .ix-leg-v input{width:56px;height:32px;text-align:right;border-radius:9px;border:1px solid var(--line);background:#fff;padding:0 7px;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums}
+  .ix-leg-v input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .ix-leg-v em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted)}
+  .ix-leg-sub{margin-top:4px;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.45;font-variant-numeric:tabular-nums}
+  .ix-leg-sub .rbd{height:20px;padding:0 6px;font-size:10px}
+  .ix-leg-sub .rbd-arrow{font-size:10px}
+  .ix-leg-sub.warn{color:var(--warn)}
+  .ix-res{margin-top:12px;padding:12px 13px 11px;border-radius:15px;border:1px solid #d9e5ff;background:linear-gradient(180deg,#f6faff,#fff)}
+  .ix-res[hidden]{display:none}
+  .ix-res.ok{border-color:#cdeee4;background:linear-gradient(180deg,#f2fdf9,#fff)}
+  .ix-res.warn{border-color:#f6e2c8;background:linear-gradient(180deg,#fff9f1,#fff)}
+  .ix-res.late{border-color:#f7cfcf;background:linear-gradient(180deg,#fff5f5,#fff)}
+  .ix-res-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ix-badge{font-size:10.5px;font-weight:800;letter-spacing:.01em;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);white-space:nowrap}
+  .ix-res.ok .ix-badge{background:var(--ok-soft);color:var(--ok)}
+  .ix-res.warn .ix-badge{background:var(--warn-soft);color:var(--warn)}
+  .ix-res.late .ix-badge{background:var(--danger-soft);color:var(--danger)}
+  .ix-side{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .ix-main{margin-top:7px;font-size:16.5px;font-weight:800;letter-spacing:-.025em;color:var(--ink);line-height:1.3;font-variant-numeric:tabular-nums}
+  .ix-main b{color:var(--accent-ink);font-weight:800}
+  .ix-main .ix-arrow{color:#b8c2d2;font-weight:800;padding:0 2px}
+  .ix-sub{margin-top:4px;font-size:11px;font-weight:600;color:var(--ink-2);line-height:1.5}
+  .ix-save-row{display:flex;align-items:center;gap:6px;margin-top:12px}
+  /* 시외버스 모드에서는 이동시간 슬라이더 대신 구간 합계를 보여준다 */
+  .travel.ix-mode .travel-head,
+  .travel.ix-mode #travelRange,
+  .travel.ix-mode .range-ends,
+  .travel.ix-mode #travelHint{display:none}
+  .travel.ix-mode #ixTravelNote{display:block}
+
   /* numbers: firm, tabular */
   .count,.cell-v,.tl-l span,.mb-l b,.mb-r b,.stepper span,.travel-val input,
   .rb-sum,.tr-time,.tr-fare,.wx-temp,.sw-eta b,.br-eta,.br-rn,.when b{
@@ -1385,6 +1431,84 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     <p class="hint" id="originHint">비워두면 <b>현재 위치</b>에서 출발하는 것으로 계산합니다. <b>현재 위치</b>를 누르면 좌표·주소를 바로 잡습니다.</p>
   </section>
 
+  <!-- 2-2. 시외버스 구간 -->
+  <section class="card ix-card" id="ixCard">
+    <div class="card-h">
+      <span class="card-t">시외버스 구간 <em style="font-style:normal;color:#aab1bd;font-weight:500">· 선택</em></span>
+      <button class="ix-toggle" type="button" id="ixToggle" role="switch" aria-checked="false" aria-controls="ixBody">
+        <span id="ixToggleTxt">끔</span><i aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="ix-body" id="ixBody" hidden>
+      <div class="row2">
+        <div class="field">
+          <label for="ixFrom">출발 터미널</label>
+          <input id="ixFrom" type="text" placeholder="예: 평택시외버스터미널" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="ixTo">도착 터미널</label>
+          <input id="ixTo" type="text" placeholder="예: 서울남부터미널" autocomplete="off" />
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="ixDep">버스 출발</label>
+          <input id="ixDep" type="time" step="60" />
+        </div>
+        <div class="field">
+          <label for="ixArr">버스 도착</label>
+          <input id="ixArr" type="time" step="60" />
+        </div>
+      </div>
+      <p class="ix-note" id="ixNote">시간표는 직접 넣습니다. 터미널 안내·티켓의 출발·도착 시각을 그대로 적어 주세요.</p>
+
+      <div class="stepper-item ix-buf">
+        <div class="stepper-label">
+          <span>터미널 도착 여유</span>
+          <span class="sl-s">표 끊고 탑승구까지</span>
+        </div>
+        <div class="stepper">
+          <button type="button" data-ixbuf="-5" aria-label="터미널 도착 여유 줄이기">−</button>
+          <span id="ixBufVal">10분</span>
+          <button type="button" data-ixbuf="5" aria-label="터미널 도착 여유 늘리기">+</button>
+        </div>
+      </div>
+
+      <div class="ix-legs">
+        <div class="ix-leg">
+          <div class="ix-leg-h">
+            <span class="ix-leg-t">출발지 → <b id="ixLeg1Name">출발 터미널</b></span>
+            <span class="ix-leg-v"><input id="ixT1" type="number" inputmode="numeric" min="0" max="300" step="1" aria-label="출발 터미널까지 걸리는 시간(분)" /><em>분</em></span>
+          </div>
+          <div class="ix-leg-sub" id="ixLeg1Sub">터미널 위치를 확인하는 중…</div>
+        </div>
+        <div class="ix-leg">
+          <div class="ix-leg-h">
+            <span class="ix-leg-t"><b id="ixLeg2Name">도착 터미널</b> → 목적지</span>
+            <span class="ix-leg-v"><input id="ixT2" type="number" inputmode="numeric" min="0" max="300" step="1" aria-label="도착 터미널에서 목적지까지 걸리는 시간(분)" /><em>분</em></span>
+          </div>
+          <div class="ix-leg-sub" id="ixLeg2Sub">대중교통으로 계산합니다</div>
+        </div>
+      </div>
+
+      <div class="ix-res" id="ixRes" hidden>
+        <div class="ix-res-top">
+          <span class="ix-badge" id="ixBadge">계산 전</span>
+          <span class="ix-side" id="ixSide"></span>
+        </div>
+        <div class="ix-main" id="ixMain">—</div>
+        <div class="ix-sub" id="ixSub">—</div>
+      </div>
+
+      <div class="ix-save-row">
+        <button class="bus-mini" type="button" id="ixSaveBtn">이 구간 저장</button>
+        <button class="bus-mini" type="button" id="ixResetBtn">구간 비우기</button>
+      </div>
+      <div class="bus-chips" id="ixPresets" hidden></div>
+    </div>
+  </section>
+
   <!-- 2-1. 날씨 -->
   <section class="card wx-card" id="wxCard" hidden>
     <div class="card-h">
@@ -1414,13 +1538,14 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       </button>
     </div>
 
-    <div class="travel">
+    <div class="travel" id="travelBox">
       <div class="travel-head">
         <span class="lbl" id="travelLbl">운전 예상시간</span>
         <span class="travel-val"><input id="travelNum" type="number" inputmode="numeric" min="0" max="600" step="5" value="0" aria-label="예상 이동시간(분)" /><em>분</em></span>
       </div>
       <input id="travelRange" type="range" min="0" max="180" step="5" value="0" aria-label="예상 이동시간 슬라이더" />
       <div class="range-ends"><span>0분</span><span>180분</span></div>
+      <p class="mode-hint" id="ixTravelNote" hidden></p>
       <p class="mode-hint" id="travelHint"></p>
 
       <div class="rb-box" id="routeBox" hidden>
@@ -1864,7 +1989,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       origin: { name: '', addr: '', lat: null, lng: null },
       destGeo: null,
       recentOrigins: [],
-      recents: []
+      recents: [],
+      ix: { on: false, from: '', to: '', dep: '', arr: '', buf: 10, t1: null, t2: null, m1: false, m2: false, gf: null, gt: null },
+      ixPresets: []
     };
     return base;
   }
@@ -1935,6 +2062,37 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         return { name: String(r.name || ''), addr: String(r.addr || ''), time: typeof r.time === 'string' ? r.time : '' };
       });
     }
+    /* 시외버스 구간 — 직접 입력한 값과 저장한 구간 */
+    if (o.ix && typeof o.ix === 'object') {
+      var ix = base.ix, hm = /^\d{2}:\d{2}$/;
+      ix.on = !!o.ix.on;
+      if (typeof o.ix.from === 'string') ix.from = o.ix.from.slice(0, 60);
+      if (typeof o.ix.to === 'string') ix.to = o.ix.to.slice(0, 60);
+      if (typeof o.ix.dep === 'string' && (o.ix.dep === '' || hm.test(o.ix.dep))) ix.dep = o.ix.dep;
+      if (typeof o.ix.arr === 'string' && (o.ix.arr === '' || hm.test(o.ix.arr))) ix.arr = o.ix.arr;
+      ix.buf = num(o.ix.buf, 10, 0, 60);
+      if (typeof o.ix.t1 === 'number' && isFinite(o.ix.t1)) ix.t1 = num(o.ix.t1, 0, 0, 300);
+      if (typeof o.ix.t2 === 'number' && isFinite(o.ix.t2)) ix.t2 = num(o.ix.t2, 0, 0, 300);
+      ix.m1 = !!o.ix.m1; ix.m2 = !!o.ix.m2;
+      ['gf', 'gt'].forEach(function (k) {
+        var g = o.ix[k];
+        if (g && typeof g === 'object') {
+          var la = coord(g.lat), ln = coord(g.lng);
+          if (la !== null && ln !== null) ix[k] = { lat: la, lng: ln, q: String(g.q || '') };
+        }
+      });
+    }
+    if (Array.isArray(o.ixPresets)) {
+      base.ixPresets = o.ixPresets.filter(function (r) {
+        return r && typeof r.from === 'string' && r.from.trim() && typeof r.to === 'string' && r.to.trim();
+      }).slice(0, 6).map(function (r) {
+        return {
+          from: String(r.from).slice(0, 60), to: String(r.to).slice(0, 60),
+          dep: /^\d{2}:\d{2}$/.test(r.dep || '') ? r.dep : '',
+          arr: /^\d{2}:\d{2}$/.test(r.arr || '') ? r.arr : ''
+        };
+      });
+    }
     /* 비어 있는 날짜("")는 그대로 두고, 값이 있는데 지난 날짜일 때만 오늘로 당긴다 */
     if (base.date && base.date < todayISO()) base.date = todayISO();
     return base;
@@ -1959,6 +2117,20 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function plan() {
     var t = targetDate();
     if (!t) return null;
+    /* 시외버스 구간을 켜면 그 구간을 고정하고 앞뒤 두 구간만 계산한다(목적지 기준 편성과 충돌하지 않게) */
+    if (ixOn()) {
+      var x = ixCalc();
+      if (!x || !x.home || !x.final) return null;
+      var ixPrep = Math.round(S.prep);
+      var ixTravel = Math.round((x.final - x.home) / 60000);
+      var ixSlack = Math.round((t - x.final) / 60000);
+      return {
+        target: t, travel: ixTravel, buffer: Math.round(S.buffer.transit || 0), prepMin: ixPrep, wait: 0,
+        depart: x.home, arrive: x.final,
+        prepStart: new Date(x.home.getTime() - ixPrep * 60000),
+        slack: ixSlack, total: ixPrep + ixTravel + Math.max(0, ixSlack), ix: x
+      };
+    }
     var travel = Math.round(S.minutes[S.mode] || 0);
     var buffer = Math.round(S.buffer[S.mode] || 0);
     var prepMin = Math.round(S.prep);
@@ -1990,6 +2162,252 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       target: t, travel: travel, buffer: buffer, prepMin: prepMin, wait: waitMin, depart: depart,
       arrive: arrive, prepStart: prepStart, total: waitMin + travel + buffer + prepMin
     };
+  }
+
+  /* ---------- 시외버스 구간 ----------
+     앱의 경로 탐색(지하철·국철·시내버스)은 시외버스를 모른다. 시간표 API는 활용신청·키가 없어
+     확인할 수 없으므로 버스 출발·도착 시각은 직접 넣고, 앞뒤 두 구간만 기존 ODsay 경로로 구한다.
+       집 → 출발터미널(t1) + 터미널 여유 + 버스 출발 = 현관 출발
+       버스 도착 + 도착터미널 → 목적지(t2) = 도착 예정
+       도착 목표 − t2 − 도착 여유 = 버스 도착 데드라인
+     추정 시각은 넣지 않는다. 입력이 없는 동안에는 아무 값도 보여주지 않는다. */
+  var IXKEY = 'departby.ixroute.v1';
+  var IXR = { cache: {}, busy: false, sig: '', l1: null, l2: null, e1: '', e2: '' };
+  var ixTimer = null;
+
+  function ixOn() { return !!(S.ix && S.ix.on); }
+  function ixHM(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function ixAt(hm, day) {
+    var v = ixHM(hm); if (v === null) return null;
+    var d = new Date(day.getTime()); d.setHours(0, 0, 0, 0);
+    return new Date(d.getTime() + v * 60000);
+  }
+  function ixLegMin(v) { return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.round(v) : null; }
+
+  /* 현재 입력값으로 계산만 한다(통신 없음) — 매 틱 불려도 되는 순수 계산 */
+  function ixCalc() {
+    if (!ixOn()) return null;
+    var I = S.ix;
+    var target = targetDate();
+    var base = target || (function () { var d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+    var dep = ixAt(I.dep, base), arr = ixAt(I.arr, base);
+    if (arr && dep && arr <= dep) arr = new Date(arr.getTime() + 86400000);   /* 자정을 넘기는 편 */
+    var t1 = ixLegMin(I.t1), t2 = ixLegMin(I.t2);
+    var buf = Math.round(I.buf || 0);
+    var x = { dep: dep, arr: arr, t1: t1, t2: t2, buf: buf };
+    if (dep && t1 !== null) x.home = new Date(dep.getTime() - (t1 + buf) * 60000);
+    if (arr && t2 !== null) x.final = new Date(arr.getTime() + t2 * 60000);
+    if (target && t2 !== null) {
+      var destBuf = Math.round(S.buffer.transit || 0);
+      x.deadline = new Date(target.getTime() - (t2 + destBuf) * 60000);
+      if (arr) {
+        x.diff = Math.round((x.deadline - arr) / 60000);
+        x.status = x.diff >= 10 ? 'ok' : (x.diff >= 0 ? 'warn' : 'late');
+      }
+    }
+    return x;
+  }
+
+  function ixFormula(x) {
+    var s = '버스 ' + hhmm(x.dep) + ' → ' + hhmm(x.arr) +
+      ' · 터미널까지 ' + x.t1 + '분 + 여유 ' + x.buf + '분 = ' + hhmm(x.home) + ' 현관' +
+      ' · 도착터미널에서 ' + x.t2 + '분';
+    if (x.diff !== undefined) {
+      s += x.diff >= 0 ? ' · 목표까지 ' + x.diff + '분 여유' : ' · ' + hhmm(x.deadline) + '까지 도착하는 버스를 타야 함';
+    }
+    return s;
+  }
+
+  /* 두 구간 경로는 6시간 캐시(ODsay 무료 30회/일 보호) */
+  function ixCacheLoad() {
+    try { var o = JSON.parse(localStorage.getItem(IXKEY) || '{}'); if (o && typeof o === 'object') IXR.cache = o; } catch (e) { IXR.cache = {}; }
+  }
+  function ixCacheSave() {
+    try {
+      var ks = Object.keys(IXR.cache).sort(function (a, b) { return (+IXR.cache[b].t || 0) - (+IXR.cache[a].t || 0); }).slice(0, 10);
+      var o = {}; ks.forEach(function (k) { o[k] = IXR.cache[k]; });
+      IXR.cache = o;
+      localStorage.setItem(IXKEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+  ixCacheLoad();
+
+  function routeKeyOf(a, b) { return coord3(a.lng) + ',' + coord3(a.lat) + ',' + coord3(b.lng) + ',' + coord3(b.lat); }
+
+  function ixRouteCached(key) {
+    var c = IXR.cache[key];
+    if (c && c.route && (Date.now() - (+c.t || 0) < 6 * 3600 * 1000)) return Promise.resolve(c.route);
+    var p = key.split(',');
+    return bGet('/route', { sx: p[0], sy: p[1], ex: p[2], ey: p[3] }, 15000).then(function (j) {
+      if (!j || j.ok === false) {
+        var e = new Error('route');
+        e.message = (j && j.error === 'odsay_quota')
+          ? '오늘 경로 조회 한도(무료 30회)를 다 썼습니다 · 직접 입력하세요'
+          : ((j && j.message) || '경로를 불러오지 못했습니다');
+        throw e;
+      }
+      var r = (j.routes || [])[0];
+      if (!r) { var n = new Error('route'); n.message = '대중교통 경로를 찾지 못했습니다 · 직접 입력하세요'; throw n; }
+      IXR.cache[key] = { t: Date.now(), route: r };
+      ixCacheSave();
+      return r;
+    });
+  }
+
+  /* 터미널 이름 → 좌표(Nominatim, geocode 캐시 재사용) 후 두 구간만 조회한다 */
+  function ixSync(force) {
+    if (!ixOn()) return;
+    var I = S.ix;
+    var from = normQuery(I.from), to = normQuery(I.to);
+    if (!from || !to) {
+      IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = ''; IXR.busy = false;
+      ixPaint(); return;
+    }
+    var o0 = originCoords(), d0 = destCoords();
+    var sig = [from, to, I.gf && I.gf.lat, I.gt && I.gt.lat,
+      o0 && o0.lat, o0 && o0.lng, d0 && d0.lat, d0 && d0.lng].join('|');
+    if (!force && IXR.sig === sig) return;
+    if (IXR.busy) return;
+    IXR.sig = sig; IXR.busy = true; IXR.e1 = ''; IXR.e2 = '';
+    ixPaint();
+
+    var pFrom = (I.gf && I.gf.q === from) ? Promise.resolve(I.gf) : geocode(from);
+    var pTo = (I.gt && I.gt.q === to) ? Promise.resolve(I.gt) : geocode(to);
+
+    Promise.all([pFrom, pTo, ensureDestCoords()]).then(function (arr) {
+      var gf = arr[0], gt = arr[1];
+      if (gf && isFinite(gf.lat)) I.gf = { lat: gf.lat, lng: gf.lng, q: from };
+      if (gt && isFinite(gt.lat)) I.gt = { lat: gt.lat, lng: gt.lng, q: to };
+      save();
+      if (originCoords()) return null;
+      return ensureOriginCoords();
+    }).then(function () {
+      var o = originCoords(), d = destCoords();
+      var step = Promise.resolve();
+      step = step.then(function () {   /* ① 집 → 출발 터미널 */
+        if (!I.m1 && o && I.gf) {
+          return ixRouteCached(routeKeyOf(o, I.gf)).then(function (r) {
+            IXR.l1 = r; IXR.e1 = '';
+            if (!I.m1) I.t1 = Math.round(+r.totalTime || 0);
+            save(); ixPaint();
+          }).catch(function (e) { IXR.l1 = null; IXR.e1 = (e && e.message) || '경로 조회 실패'; if (!I.m1) I.t1 = null; ixPaint(); });
+        }
+        if (I.m1) IXR.e1 = '';
+        else if (!o) { I.t1 = null; IXR.e1 = '출발지를 넣거나 현재 위치를 잡으면 자동 계산합니다'; }
+        else if (!I.gf) { I.t1 = null; IXR.e1 = '터미널 위치를 찾지 못했습니다 · 직접 입력하세요'; }
+        ixPaint();
+      });
+      step = step.then(function () {   /* ② 도착 터미널 → 목적지 */
+        if (!I.m2 && d && I.gt) {
+          return ixRouteCached(routeKeyOf(I.gt, d)).then(function (r) {
+            IXR.l2 = r; IXR.e2 = '';
+            if (!I.m2) I.t2 = Math.round(+r.totalTime || 0);
+            save(); ixPaint();
+          }).catch(function (e) { IXR.l2 = null; IXR.e2 = (e && e.message) || '경로 조회 실패'; if (!I.m2) I.t2 = null; ixPaint(); });
+        }
+        if (I.m2) IXR.e2 = '';
+        else if (!d) { I.t2 = null; IXR.e2 = '목적지 주소를 넣으면 자동 계산합니다'; }
+        else if (!I.gt) { I.t2 = null; IXR.e2 = '터미널 위치를 찾지 못했습니다 · 직접 입력하세요'; }
+        ixPaint();
+      });
+      return step;
+    }).then(function () {
+      IXR.busy = false;
+      ixPaint();
+      render();
+    }).catch(function () {
+      IXR.busy = false; ixPaint();
+    });
+  }
+
+  function ixLegSub(i) {
+    var I = S.ix;
+    var r = i === 1 ? IXR.l1 : IXR.l2;
+    var e = i === 1 ? IXR.e1 : IXR.e2;
+    var man = i === 1 ? I.m1 : I.m2;
+    if (man) return '직접 입력한 시간';
+    if (e) return '<span class="warn">' + esc(e) + '</span>';
+    if (!r) return IXR.busy ? '경로 확인 중…' : (i === 1
+      ? '출발지·터미널 위치가 있으면 자동 계산합니다'
+      : '목적지·터미널 위치가 있으면 자동 계산합니다');
+    var bits = [Math.round(+r.totalTime || 0) + '분'];
+    if (+r.payment > 0) bits.push(comma(r.payment) + '원');
+    return routeBadges(r) + '<br>' + bits.join(' · ');
+  }
+
+  function ixPaintPresets() {
+    var box = $('ixPresets');
+    if (!box) return;
+    var list = S.ixPresets || [];
+    box.hidden = !list.length;
+    box.innerHTML = list.map(function (r, i) {
+      return '<span class="ochip"><button class="ochip-b" type="button" data-ixpick="' + i + '">' +
+        esc(r.from) + ' → ' + esc(r.to) + (r.dep ? ' ' + esc(r.dep) : '') + '</button>' +
+        '<button class="ochip-x" type="button" data-ixdel="' + i + '" aria-label="저장한 구간 지우기">×</button></span>';
+    }).join('');
+  }
+
+  function ixPaint() {
+    var body = $('ixBody');
+    if (!body) return;
+    var I = S.ix, on = ixOn();
+    var tg = $('ixToggle');
+    if (tg.getAttribute('aria-checked') !== (on ? 'true' : 'false')) tg.setAttribute('aria-checked', on ? 'true' : 'false');
+    $('ixToggleTxt').textContent = on ? '사용' : '끔';
+    body.hidden = !on;
+    if (document.activeElement !== $('ixFrom')) $('ixFrom').value = I.from || '';
+    if (document.activeElement !== $('ixTo')) $('ixTo').value = I.to || '';
+    if (document.activeElement !== $('ixDep')) $('ixDep').value = I.dep || '';
+    if (document.activeElement !== $('ixArr')) $('ixArr').value = I.arr || '';
+    $('ixBufVal').textContent = Math.round(I.buf || 0) + '분';
+    $('ixLeg1Name').textContent = normQuery(I.from) || '출발 터미널';
+    $('ixLeg2Name').textContent = normQuery(I.to) || '도착 터미널';
+    var v1 = ixLegMin(I.t1), v2 = ixLegMin(I.t2);
+    if (document.activeElement !== $('ixT1')) $('ixT1').value = v1 === null ? '' : v1;
+    if (document.activeElement !== $('ixT2')) $('ixT2').value = v2 === null ? '' : v2;
+    $('ixLeg1Sub').innerHTML = ixLegSub(1);
+    $('ixLeg2Sub').innerHTML = ixLegSub(2);
+    ixPaintPresets();
+
+    var x = ixCalc();
+    var tnote = $('ixTravelNote');
+    if (tnote) {
+      tnote.hidden = !on;
+      var busMin = (x && x.dep && x.arr) ? Math.round((x.arr - x.dep) / 60000) : null;
+      tnote.innerHTML = (x && x.t1 !== null && x.t2 !== null && busMin !== null)
+        ? '시외버스 구간으로 계산합니다 · 합계 <b>' + (x.t1 + busMin + x.t2) + '분</b> (터미널까지 ' + x.t1 + ' + 버스 ' + busMin + ' + 도착터미널에서 ' + x.t2 + ')'
+        : '시외버스 구간을 켰습니다 · 버스 시각과 두 구간을 채우면 합계를 보여줍니다';
+    }
+    var box = $('ixRes');
+    if (!x || (!x.home && !x.final)) { box.hidden = true; return; }
+    box.hidden = false;
+    var cls = 'ix-res' + (x.status ? ' ' + x.status : '');
+    if (box.className !== cls) box.className = cls;
+    var target = targetDate();
+    $('ixSide').textContent = target ? '목표 ' + hhmm(target) : '도착 목표 없음';
+    if (x.home && x.final) {
+      $('ixMain').innerHTML = '<b>' + hhmm(x.home) + '</b> 현관 출발<span class="ix-arrow"> → </span><b>' + hhmm(x.final) + '</b> 도착';
+    } else if (x.final) {
+      $('ixMain').innerHTML = '<b>' + hhmm(x.final) + '</b> 도착 예정';
+    } else {
+      $('ixMain').innerHTML = '<b>' + hhmm(x.home) + '</b> 현관 출발';
+    }
+    var bd;
+    if (x.diff === undefined) bd = x.final ? '도착 예정' : '출발 시각';
+    else if (x.status === 'ok') bd = '여유 ' + x.diff + '분';
+    else if (x.status === 'warn') bd = '빠듯함 · ' + x.diff + '분';
+    else bd = (-x.diff) + '분 늦음';
+    $('ixBadge').textContent = bd;
+    var sub = [];
+    if (x.dep && x.arr) sub.push('버스 ' + hhmm(x.dep) + ' → ' + hhmm(x.arr));
+    if (x.t1 !== null) sub.push('터미널까지 ' + x.t1 + '분 + 여유 ' + x.buf + '분');
+    if (x.t2 !== null) sub.push('도착터미널에서 ' + x.t2 + '분');
+    if (x.diff !== undefined) {
+      sub.push(x.diff >= 0
+        ? '목표 ' + hhmm(target) + '까지 ' + x.diff + '분 남음'
+        : hhmm(x.deadline) + '까지 도착하는 버스를 타야 합니다');
+    }
+    $('ixSub').textContent = sub.join(' · ');
   }
 
   /* ---------- 출발했어요 · 이동 중 ----------
@@ -2275,18 +2693,23 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var M = MODES[S.mode];
     $('travelLbl').textContent = M.travelLabel;
     $('travelHint').textContent = M.travelHint;
-    $('bufTitle').textContent = M.buf.label;
-    $('bufSub').textContent = M.buf.sub;
+    /* 시외버스 구간을 켜면 안내문·슬라이더 대신 구간 합계를 보여준다 */
+    var on = ixOn();
+    var tb = $('travelBox');
+    if (tb) tb.classList.toggle('ix-mode', on);
+    $('bufTitle').textContent = on ? '도착 · 진입 여유' : M.buf.label;
+    $('bufSub').textContent = on ? '터미널에서 목적지까지 걷고 들어가기까지' : M.buf.sub;
   }
 
   function syncStepUI() {
     var isTransit = S.mode === 'transit';
+    var bm = ixOn() ? 'transit' : S.mode;
     var waitNow = Math.round(S.wait || 0);
-    $('bufferVal').textContent = (S.buffer[S.mode] || 0) + '분';
+    $('bufferVal').textContent = (S.buffer[bm] || 0) + '분';
     $('prepVal').textContent = S.prep + '분';
     $('waitVal').textContent = waitNow + '분';
-    $('waitBlock').hidden = !isTransit;
-    $('waitHint').hidden = !isTransit;
+    $('waitBlock').hidden = !isTransit || ixOn();
+    $('waitHint').hidden = !isTransit || ixOn();
     /* 0·10·20·30분 칩은 '고정 선택' — 현재 값과 같은 칩만 활성 */
     var chips = document.querySelectorAll('[data-wait]');
     for (var i = 0; i < chips.length; i++) {
@@ -2313,18 +2736,22 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     renderWeather();
     bRender();
     syncRoute();
+    ixPaint();
+    ixSync();
 
     var badge = $('statusBadge');
     var count = $('countDown');
 
     if (!p) {
       $('daySide').textContent = '';
-      $('whenText').textContent = '날짜와 도착 시각을 입력하세요';
+      $('whenText').textContent = ixOn() ? '시외버스 시각과 앞뒤 구간을 채우면 계산합니다' : '날짜와 도착 시각을 입력하세요';
       setCountText(count, '--:--:--', null);
       count.classList.remove('late');
       count.classList.remove('long');
       $('countLabel').textContent = '출발까지 남은 시간';
-      $('countSub').textContent = '날짜와 도착 시각을 입력하면 출발 시각이 계산됩니다';
+      $('countSub').textContent = ixOn()
+        ? '버스 출발·도착 시각과 터미널 양쪽 구간을 넣으면 현관 출발 시각을 역산합니다'
+        : '날짜와 도착 시각을 입력하면 출발 시각이 계산됩니다';
       $('departTime').textContent = '--:--';
       $('prepTime').textContent = '--:--';
       $('departNote').textContent = ' ';
@@ -2354,12 +2781,14 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     $('prepTime').textContent = hhmm(p.prepStart);
     $('departNote').textContent = dayWord(p.depart) + ' · 도착 ' + hhmm(p.target);
     $('prepNote').textContent = '출발 ' + p.prepMin + '분 전';
-    $('formula').textContent = p.pin
-      ? (p.pin.from + ' ' + hhmm(p.pinBoard) + ' 편성 → ' + p.pin.to + ' ' + hhmm(p.pinArr) +
-         ' · 앞 구간 ' + p.pin.pre + '분 + 역 여유 ' + p.buffer + '분 = ' + hhmm(p.depart) + ' 현관')
-      : (hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분' +
-        (p.wait ? ' − 대기 ' + p.wait + '분' : '') + ' − 여유 ' + p.buffer + '분 − 준비 ' + p.prepMin +
-        '분 = ' + hhmm(p.prepStart) + ' 준비 시작');
+    $('formula').textContent = p.ix
+      ? ixFormula(p.ix)
+      : (p.pin
+        ? (p.pin.from + ' ' + hhmm(p.pinBoard) + ' 편성 → ' + p.pin.to + ' ' + hhmm(p.pinArr) +
+           ' · 앞 구간 ' + p.pin.pre + '분 + 역 여유 ' + p.buffer + '분 = ' + hhmm(p.depart) + ' 현관')
+        : (hhmm(p.target) + ' − ' + MODES[S.mode].label + ' ' + p.travel + '분' +
+          (p.wait ? ' − 대기 ' + p.wait + '분' : '') + ' − 여유 ' + p.buffer + '분 − 준비 ' + p.prepMin +
+          '분 = ' + hhmm(p.prepStart) + ' 준비 시작'));
 
     renderTimeline(p);
 
@@ -2399,9 +2828,15 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       setBadge(badge, 'danger', '지각 위험');
       showAlert('지각 위험', '지금 바로 출발하세요 · 도착 목표 ' + hhmm(p.target) + '도 지났습니다');
     } else if (passedDepart) {
-      $('countSub').innerHTML = '출발 시각은 <b>' + hhmm(p.depart) + '</b> · 지금 출발하면 ' + arriveNow + ' 도착';
-      setBadge(badge, 'danger', '지각 위험');
-      showAlert('지각 위험', '지금 바로 출발하세요 · ' + arriveNow + ' 도착 예정');
+      if (p.ix) {
+        $('countSub').innerHTML = '현관 출발 <b>' + hhmm(p.depart) + '</b>을 넘겼습니다 · 버스 ' + hhmm(p.ix.dep) + '편은 놓쳤습니다 · 다음 편 시각을 넣으면 다시 계산합니다';
+        setBadge(badge, 'danger', '버스 놓침');
+        showAlert('버스 놓침', '현관 출발 ' + hhmm(p.depart) + '을 넘겼습니다 · 다음 버스편 시각을 넣어 주세요');
+      } else {
+        $('countSub').innerHTML = '출발 시각은 <b>' + hhmm(p.depart) + '</b> · 지금 출발하면 ' + arriveNow + ' 도착';
+        setBadge(badge, 'danger', '지각 위험');
+        showAlert('지각 위험', '지금 바로 출발하세요 · ' + arriveNow + ' 도착 예정');
+      }
     } else if (now >= p.prepStart) {
       $('countSub').innerHTML = '준비 시작 시각이 지났습니다 · <b>' + Math.max(1, Math.round(remain / 60000)) + '분</b> 뒤 출발';
       setBadge(badge, 'warn', '준비 시작 지남');
@@ -2414,6 +2849,12 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       $('countSub').innerHTML = dayPre + '출발 <b>' + hhmm(p.depart) + '</b> · 도착 ' + arrDayPre + '<b>' + hhmm(p.target) + '</b>';
       setBadge(badge, 'ok', '여유 있음');
       hideAlert();
+    }
+
+    /* 시외버스 편이 목표 도착을 넘기면 그 사실을 먼저 알린다 */
+    if (p.ix && p.ix.diff !== undefined && p.ix.diff < 0 && !dep) {
+      setBadge(badge, 'danger', '버스 편 늦음');
+      showAlert('버스 편 늦음', '이 버스는 ' + hhmm(p.ix.arr) + ' 도착 · 목표보다 ' + (-p.ix.diff) + '분 늦습니다 · ' + hhmm(p.ix.deadline) + '까지 도착하는 편이 필요합니다');
     }
 
     // 상단 요약 바 — 출발한 뒤에는 도착 시각과 도착까지 남은 시간을 보인다
@@ -2458,7 +2899,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   function renderTimeline(p) {
-    var segBuf = p.pin ? Math.max(0, p.slack || 0) : p.buffer;
+    var segBuf = (p.pin || p.ix) ? Math.max(0, p.slack || 0) : p.buffer;
     var total = Math.max(1, p.prepMin + p.wait + p.travel + segBuf);
     setSeg($('seg1'), p.prepMin, total);
     setSeg($('seg4'), p.wait, total);
@@ -4438,7 +4879,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function syncRoute() {
     var box = $('routeBox');
     if (!box) return;
-    var on = S.mode === 'transit';
+    var on = S.mode === 'transit' && !ixOn();
     box.hidden = !on;
     if (!on) { LEG.data = null; paintPin(); return; }
     var key = routeKey();
@@ -4917,14 +5358,17 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function resetAll() {
     var keepRecents = Array.isArray(S.recents) ? S.recents.slice(0, 8) : [];
     var keepOrigins = Array.isArray(S.recentOrigins) ? S.recentOrigins.slice(0, 5) : [];
+    var keepIx = Array.isArray(S.ixPresets) ? S.ixPresets.slice(0, 6) : [];
 
     var base = defaults();          /* 목적지·주소·날짜·시각 빈칸 · 이동/여유/대기/준비 0분 */
     base.origin = { name: '', addr: '', lat: null, lng: null };
     base.destGeo = null;
     base.recents = keepRecents;
     base.recentOrigins = keepOrigins;
+    base.ixPresets = keepIx;
 
     S = base;
+    IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = ''; IXR.busy = false;
     icsEvents = [];
     $('icsList').hidden = true; $('icsList').innerHTML = '';
     save();
@@ -4984,6 +5428,99 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   $('pinPrev').addEventListener('click', function () { pinMove(-1); });
   $('pinNext').addEventListener('click', function () { pinMove(1); });
   $('pinApply').addEventListener('click', function () { if (pinBest()) pinSet(pinBest(), false); });
+
+  /* ---------- 시외버스 구간 이벤트 ---------- */
+  function ixSchedule() {
+    clearTimeout(ixTimer);
+    ixTimer = setTimeout(function () { ixSync(true); render(); }, 700);
+  }
+
+  $('ixToggle').addEventListener('click', function () {
+    S.ix.on = !S.ix.on;
+    save();
+    render();
+    if (S.ix.on) {
+      ixSync(true);
+      toast('시외버스 구간을 켰습니다 · 앞뒤 구간을 자동으로 계산합니다');
+    } else {
+      toast('시외버스 구간을 껐습니다');
+    }
+  });
+
+  $('ixFrom').addEventListener('input', function (e) {
+    S.ix.from = e.target.value;
+    if (!S.ix.gf || S.ix.gf.q !== normQuery(e.target.value)) { S.ix.gf = null; IXR.l1 = null; IXR.e1 = ''; }
+    if (!S.ix.m1) S.ix.t1 = null;
+    save(); ixPaint(); ixSchedule();
+  });
+  $('ixTo').addEventListener('input', function (e) {
+    S.ix.to = e.target.value;
+    if (!S.ix.gt || S.ix.gt.q !== normQuery(e.target.value)) { S.ix.gt = null; IXR.l2 = null; IXR.e2 = ''; }
+    if (!S.ix.m2) S.ix.t2 = null;
+    save(); ixPaint(); ixSchedule();
+  });
+  $('ixDep').addEventListener('input', function (e) {
+    S.ix.dep = e.target.value || ''; save(); ixPaint(); render();
+  });
+  $('ixArr').addEventListener('input', function (e) {
+    S.ix.arr = e.target.value || ''; save(); ixPaint(); render();
+  });
+  $('ixT1').addEventListener('input', function (e) {
+    var raw = e.target.value;
+    if (raw === '') { S.ix.t1 = null; S.ix.m1 = false; IXR.e1 = ''; ixSync(true); }
+    else { S.ix.t1 = Math.max(0, Math.min(300, Math.round(+raw || 0))); S.ix.m1 = true; }
+    save(); ixPaint(); render();
+  });
+  $('ixT2').addEventListener('input', function (e) {
+    var raw = e.target.value;
+    if (raw === '') { S.ix.t2 = null; S.ix.m2 = false; IXR.e2 = ''; ixSync(true); }
+    else { S.ix.t2 = Math.max(0, Math.min(300, Math.round(+raw || 0))); S.ix.m2 = true; }
+    save(); ixPaint(); render();
+  });
+  document.querySelectorAll('[data-ixbuf]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.ix.buf = Math.max(0, Math.min(60, Math.round((S.ix.buf || 0) + (+b.dataset.ixbuf))));
+      save(); ixPaint(); render();
+    });
+  });
+  $('ixSaveBtn').addEventListener('click', function () {
+    var from = normQuery(S.ix.from), to = normQuery(S.ix.to);
+    if (!from || !to) { toast('출발·도착 터미널을 먼저 넣으세요'); return; }
+    S.ixPresets = (S.ixPresets || []).filter(function (r) { return !(r.from === from && r.to === to); });
+    S.ixPresets.unshift({ from: from, to: to, dep: S.ix.dep || '', arr: S.ix.arr || '' });
+    S.ixPresets = S.ixPresets.slice(0, 6);
+    save(); ixPaintPresets();
+    toast('자주 타는 구간에 저장했습니다');
+  });
+  $('ixResetBtn').addEventListener('click', function () {
+    var on = S.ix.on;
+    S.ix = defaults().ix;
+    S.ix.on = on;
+    IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = '';
+    save(); render(); ixSync(true);
+    toast('시외버스 구간을 비웠습니다');
+  });
+  $('ixPresets').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var del = t.closest('[data-ixdel]');
+    if (del) {
+      S.ixPresets.splice(+del.getAttribute('data-ixdel'), 1);
+      save(); ixPaintPresets();
+      return;
+    }
+    var pk = t.closest('[data-ixpick]');
+    if (!pk) return;
+    var r = S.ixPresets[+pk.getAttribute('data-ixpick')];
+    if (!r) return;
+    S.ix.on = true;
+    S.ix.from = r.from; S.ix.to = r.to;
+    S.ix.dep = r.dep || ''; S.ix.arr = r.arr || '';
+    S.ix.gf = null; S.ix.gt = null; S.ix.t1 = null; S.ix.t2 = null; S.ix.m1 = false; S.ix.m2 = false;
+    IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = '';
+    save(); render(); ixSync(true);
+    toast(r.from + ' → ' + r.to + ' 구간을 불러왔습니다');
+  });
 
   $('icsFile').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
@@ -5127,8 +5664,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     b.addEventListener('click', function () {
       var k = b.dataset.step, d = +b.dataset.dir;
       if (k === 'buffer') {
-        var M = MODES[S.mode];
-        S.buffer[S.mode] = Math.max(0, Math.min(M.buf.max, Math.round(S.buffer[S.mode] + d * M.buf.step)));
+        var bm = ixOn() ? 'transit' : S.mode;
+        var M = MODES[bm];
+        S.buffer[bm] = Math.max(0, Math.min(M.buf.max, Math.round(S.buffer[bm] + d * M.buf.step)));
       } else if (k === 'wait') {
         S.wait = Math.max(0, Math.min(180, Math.round((S.wait || 0) + d * 5)));
         S.pin = null;   /* 배차 대기를 직접 고치면 편성 고정을 풀어 준다 */
