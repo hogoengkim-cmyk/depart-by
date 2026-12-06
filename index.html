@@ -1503,7 +1503,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
 
       <div class="ix-save-row">
         <button class="bus-mini" type="button" id="ixSaveBtn">이 구간 저장</button>
-        <button class="bus-mini" type="button" id="ixResetBtn">구간 비우기</button>
+        <button class="bus-mini" type="button" id="ixRetryBtn">다시 계산</button>
+        <button class="bus-mini" type="button" id="ixResetBtn">비우기</button>
       </div>
       <div class="bus-chips" id="ixPresets" hidden></div>
     </div>
@@ -5499,6 +5500,13 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = '';
     save(); render(); ixSync(true);
     toast('시외버스 구간을 비웠습니다');
+  });
+  /* 두 구간을 처음부터 다시 조회한다(직접 넣은 시간도 자동값으로 되돌린다) */
+  $('ixRetryBtn').addEventListener('click', function () {
+    S.ix.t1 = null; S.ix.t2 = null; S.ix.m1 = false; S.ix.m2 = false;
+    IXR.sig = ''; IXR.l1 = null; IXR.l2 = null; IXR.e1 = ''; IXR.e2 = '';
+    save(); ixPaint(); ixSync(true);
+    toast('두 구간을 다시 계산합니다');
   });
   $('ixPresets').addEventListener('click', function (e) {
     var t = e.target;
