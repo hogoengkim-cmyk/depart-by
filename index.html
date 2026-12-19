@@ -1358,9 +1358,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       </div>
     </div>
     <div class="field">
-      <label for="destAddr">주소 <em>· 지도 검색에 사용</em></label>
+      <label for="destAddr">주소·장소 <em>· 상호·빌딩명으로 검색</em></label>
       <div class="input-row">
-        <input id="destAddr" type="text" placeholder="예: 서울특별시 중구 세종대로 110" autocomplete="off" enterkeyhint="search" />
+        <input id="destAddr" type="text" placeholder="주소·상호·빌딩명 (예: 스타벅스 보라매)" autocomplete="off" enterkeyhint="search" />
         <button class="srch-btn" type="button" id="destFindBtn" aria-controls="destList" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/></svg>
           <span id="destFindTxt">검색</span>
@@ -1414,7 +1414,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     <div class="field" style="margin-bottom:0">
       <label for="originName">출발지 주소·장소</label>
       <div class="input-row">
-        <input id="originName" type="text" placeholder="예: 서울역" autocomplete="off" enterkeyhint="search" />
+        <input id="originName" type="text" placeholder="주소·상호·빌딩명 (예: 서울역)" autocomplete="off" enterkeyhint="search" />
         <button class="srch-btn" type="button" id="originFindBtn" aria-controls="originList" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8 20 20"/></svg>
           <span id="originFindTxt">검색</span>
@@ -3154,15 +3154,24 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       var wait = Math.max(0, 1100 - (Date.now() - lastGeo));
       return new Promise(function (r) { setTimeout(r, wait); }).then(function () {
         lastGeo = Date.now();
-        var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ko&q=' +
-          encodeURIComponent(q);
-        return fetchJSON(url, 7000).then(function (arr) {
-          if (Array.isArray(arr) && arr.length) {
-            var o = { lat: +arr[0].lat, lng: +arr[0].lon, label: String(arr[0].display_name || '') };
+        return apiPlaces(q, 1).then(function (res) {
+          if (res && res.list.length) {
+            var p = res.list[0];
+            var o = { lat: p.lat, lng: p.lng, label: (p.title + ' ' + (p.addr || '')).trim() };
             if (isFinite(o.lat) && isFinite(o.lng)) { geoCache[q] = o; geoCacheSave(); return o; }
           }
-          geoCache[q] = { none: 1 }; geoCacheSave();
-          return null;
+          if (res) { geoCache[q] = { none: 1 }; geoCacheSave(); return null; }
+          /* 중계 실패 → Nominatim 직접 */
+          var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ko&q=' +
+            encodeURIComponent(q);
+          return fetchJSON(url, 7000).then(function (arr) {
+            if (Array.isArray(arr) && arr.length) {
+              var o2 = { lat: +arr[0].lat, lng: +arr[0].lon, label: String(arr[0].display_name || '') };
+              if (isFinite(o2.lat) && isFinite(o2.lng)) { geoCache[q] = o2; geoCacheSave(); return o2; }
+            }
+            geoCache[q] = { none: 1 }; geoCacheSave();
+            return null;
+          });
         });
       });
     };
@@ -3281,8 +3290,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       .catch(function () { geoBusy = false; });
   }
 
-  /* ---------- 주소 후보 검색 (검색 버튼·Enter → Nominatim 최대 5곳) ---------- */
-  var ADDR_NOTICE = '주소를 찾지 못했습니다. 도로명이나 큰 지명(예: 서울시청, 세종대로 110)으로 다시 검색해 보세요.';
+  /* ---------- 장소 후보 검색 (검색 버튼·Enter → 카카오 로컬 중계, 실패 시 Nominatim · 최대 5곳) ---------- */
+  var ADDR_NOTICE = '장소를 찾지 못했습니다. 주소·상호·빌딩명(예: 서울시청, 스타벅스 보라매)으로 다시 검색해 보세요.';
   /* 후보는 메모리에만 둔다 — 공유용 앱이므로 저장소에 개인 주소 흔적을 남기지 않는다 */
   var addrCand = { dest: [], origin: [] };
   var addrSeq = { dest: 0, origin: 0 };
@@ -3359,8 +3368,39 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     return { lat: lat, lng: lng, title: title, sub: addr, addr: addr };
   }
 
-  /* Nominatim 후보 조회(최대 limit곳). ok:false는 네트워크·응답 실패, ok:true·list:[]는 결과 없음 */
-  function searchPlaces(q, limit) {
+  /* 장소 검색 중계(Vercel /api/place-search) — 카카오 로컬로 상호·빌딩명·주소를 모두 찾는다 */
+  var PLACE_API = 'https://depart-by-bus.vercel.app/api/place-search';
+  function placeFromApi(r) {
+    if (!r) return null;
+    var lat = +r.lat, lng = +r.lon;
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    var road = String(r.road_address_name || '').trim(), jibun = String(r.address_name || '').trim();
+    var title = String(r.place_name || road || jibun).trim();
+    if (!title) return null;
+    var addr = road || jibun || title;
+    return { lat: lat, lng: lng, title: title, sub: addr, addr: addr };
+  }
+
+  /* 중계 응답을 후보 목록으로. 중계 실패·오류면 null을 돌려 Nominatim 폴백으로 넘긴다 */
+  function apiPlaces(q, n) {
+    return fetchJSON(PLACE_API + '?q=' + encodeURIComponent(q) + '&limit=' + n, 8000).then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.results)) return null;
+      var out = [];
+      for (var i = 0; i < j.results.length && out.length < n; i++) {
+        var pl = placeFromApi(j.results[i]);
+        if (!pl) continue;
+        var dup = out.some(function (x) {
+          return (Math.abs(x.lat - pl.lat) < 1e-6 && Math.abs(x.lng - pl.lng) < 1e-6) ||
+            (x.title === pl.title && x.addr === pl.addr);
+        });
+        if (!dup) out.push(pl);
+      }
+      return { ok: true, list: out };
+    }).catch(function () { return null; });
+  }
+
+  /* Nominatim 후보 조회(최대 limit곳) — 중계가 응답하지 않을 때의 폴백. ok:false는 네트워크·응답 실패, ok:true·list:[]는 결과 없음 */
+  function nominatimPlaces(q, limit) {
     q = normQuery(q);
     if (!q) return Promise.resolve({ ok: true, list: [] });
     var n = limit || 5;
@@ -3392,6 +3432,16 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     });
   }
 
+  function searchPlaces(q, limit) {
+    q = normQuery(q);
+    if (!q) return Promise.resolve({ ok: true, list: [] });
+    var n = limit || 5;
+    return apiPlaces(q, n).then(function (res) {
+      if (res) return res;
+      return nominatimPlaces(q, n);
+    });
+  }
+
   function findAddr(kind) {
     var e = addrEls(kind);
     var qs = (kind === 'dest') ? destQueries() : originQueries();
@@ -3399,7 +3449,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     addrHideList(kind);
     if (!qs.length) {
       addrBusyUI(kind, false);
-      addrNote(kind, '주소나 장소 이름을 먼저 입력해 주세요.', 'warn');
+      addrNote(kind, '주소·상호·빌딩명을 먼저 입력해 주세요.', 'warn');
       try { e.input.focus(); } catch (err) {}
       return;
     }
