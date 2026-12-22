@@ -359,6 +359,15 @@
   .rbd{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
   .rbd i{font-style:normal;font-size:10px;font-weight:800;color:var(--accent-ink);background:var(--accent-soft);border-radius:5px;padding:1px 4px}
   .rbd-arrow{color:#b8c2d2;font-size:11px;font-weight:700;padding:0 1px}
+  .rb-warn{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+  .rb-warn[hidden]{display:none}
+  .rb-warn-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:7px 9px;border:1px solid var(--line-warn);border-radius:11px;background:var(--warn-soft);font-size:11.5px;font-weight:700;color:var(--warn);line-height:1.4}
+  .rb-warn-line.sub{padding:5px 9px;font-size:11px;opacity:.88}
+  .rbw-t{font-weight:800;white-space:nowrap}
+  .rbw-m{color:var(--ink)}
+  .rbw-x{padding:1px 6px;border-radius:6px;background:var(--warn-soft);color:var(--warn);font-size:10.5px;font-weight:800;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line-warn)}
+  .rbw-go{height:24px;margin-left:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line-warn);background:#fff;color:var(--warn);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .rbw-go:active{background:var(--accent-soft)}
   .rb-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
   .rb-note{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;min-width:0}
   .rb-foot .bus-mini{height:28px;font-size:11px}
@@ -402,6 +411,12 @@
   .sw-eta b{font-size:14px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
   .sw-eta b.soon{color:var(--ok)}
   .sw-eta span{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .sw-row.rec{background:linear-gradient(90deg,var(--accent-veil),transparent 70%);border-radius:12px}
+  .sw-row.alt{opacity:.6}
+  .sw-mid .sw-badge{display:inline-block;margin-top:4px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:800;white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.45}
+  .sw-badge.ok{background:var(--accent-soft);color:var(--accent-ink)}
+  .sw-badge.tr,.sw-badge.alt{background:var(--warn-soft);color:var(--warn);box-shadow:inset 0 0 0 1px var(--line-warn)}
+  .sw-badge.opp{background:var(--surface-4);color:var(--muted)}
 
   /* 국철·열차 */
   .tr-form{display:flex;flex-direction:column;gap:7px}
@@ -1565,6 +1580,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         </div>
         <div class="rb-sum" id="routeSum"></div>
         <div class="rb-chips" id="routeBadges"></div>
+        <div class="rb-warn" id="routeBranch" hidden></div>
         <div class="pin-box" id="pinBox" hidden>
           <div class="pin-h">
             <span class="pin-t">목적지 기준 편성</span>
@@ -1681,6 +1697,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         <button type="button" id="subFind">검색</button>
       </div>
       <div class="bus-chips" id="subQuick"></div>
+      <div class="bus-reco" id="subCtx" hidden></div>
       <div class="bus-list" id="subList"></div>
       <p class="hint" id="subHint">서울 열린데이터광장 실시간 도착정보입니다. 줄을 누르면 대기 시간이 위에 반영됩니다.</p>
     </div>
@@ -4860,7 +4877,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   /* ---------- 추천 경로 (ODsay) · 실시간 지하철 · 국철/열차 ---------- */
   var RT = { tab: 'bus' };
 
-  var RKEY = 'departby.route.v2';
+  var RKEY = 'departby.route.v3';
   var R = { key: '', routes: null, busy: false, err: '', at: 0, manual: false, tried: '' };
 
   function comma(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -4958,6 +4975,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     LEG.data = null; LEG.key = ''; LEG.na = true; S.pin = null;
     /* 경로가 바뀌었으니 경로 버스 자동 매칭도 처음부터 다시 — 사용자가 고른 정류장 표시도 해제 */
     B.touched = false; B.rt = null; B.recIds = []; B.autoNear = 0;
+    SUB.ctx = null; SUB.touched = false;
   }
 
   /* ---------- 목적지 기준 편성 (간선 시간표 역산) ----------
@@ -5145,26 +5163,26 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function paintRoute() {
     var box = $('routeBox');
     if (!box || box.hidden) return;
-    var state = $('routeState'), sum = $('routeSum'), chips = $('routeBadges'), note = $('routeNote');
+    var state = $('routeState'), sum = $('routeSum'), chips = $('routeBadges'), note = $('routeNote'), branch = $('routeBranch');
     var key = routeKey();
     if (!key) {
       state.textContent = '';
       sum.innerHTML = '<span class="rb-empty">출발지와 목적지가 모두 있으면 대중교통 소요시간을 자동으로 채웁니다.</span>';
-      chips.innerHTML = '';
+      chips.innerHTML = ''; if (branch) { branch.hidden = true; branch.innerHTML = ''; }
       note.textContent = '출발지·목적지를 입력하면 자동 계산합니다';
       return;
     }
     if (R.busy) {
       state.textContent = '조회 중…';
       sum.innerHTML = '<span class="rb-empty">대중교통 경로를 찾는 중…</span>';
-      chips.innerHTML = '';
+      chips.innerHTML = ''; if (branch) { branch.hidden = true; branch.innerHTML = ''; }
       note.textContent = '출발지·목적지 좌표로 자동 계산합니다';
       return;
     }
     if (R.err) {
       state.textContent = '조회 실패';
       sum.innerHTML = '<span class="rb-empty">' + esc(R.err) + '</span>';
-      chips.innerHTML = '';
+      chips.innerHTML = ''; if (branch) { branch.hidden = true; branch.innerHTML = ''; }
       note.textContent = '경로 새로고침을 눌러 다시 시도하세요';
       return;
     }
@@ -5172,7 +5190,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!route) {
       state.textContent = '';
       sum.innerHTML = '<span class="rb-empty">경로를 불러오면 여기에 표시됩니다.</span>';
-      chips.innerHTML = '';
+      chips.innerHTML = ''; if (branch) { branch.hidden = true; branch.innerHTML = ''; }
       note.textContent = '경로 새로고침으로 다시 조회할 수 있습니다';
       return;
     }
@@ -5185,13 +5203,253 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     state.textContent = hhmm(new Date(R.at)) + ' 기준';
     sum.innerHTML = parts.join(' · ');
     chips.innerHTML = routeBadges(route);
+    if (branch) {
+      var bh = routeBranchHtml(route);
+      branch.innerHTML = bh;
+      branch.hidden = !bh;
+    }
     note.textContent = R.manual
       ? '직접 넣은 시간을 유지 중 · 새로고침하면 다시 채웁니다'
       : '1순위 경로로 이동시간을 채웠습니다';
   }
 
+  /* ---------- 지하철 분기 노선 판별 (2026-12-22) ----------
+     수도권에서 갈라지는 지하철 노선(5호선 강동, 1호선 구로·금천구청·병점, 2호선 성수·신도림 지선,
+     6호선 응암순환, 경의중앙선 가좌)을 경로의 경유역(stops)으로 판별해 경고를 만들고,
+     실시간 도착 열차의 dir(상행/하행/외선/내선)·dest(종착역)를 목표 방면과 대조해 추천·환승·다른 방면으로 가른다. */
+  var SB = (function () {
+    function norm(n) { return String(n == null ? '' : n).replace(/\(.*?\)/g, '').replace(/\s+/g, '').replace(/역$/, ''); }
+    function lineKey(n) { return String(n == null ? '' : n).replace(/^수도권\s*/, '').replace(/[\s·\-]/g, ''); }
+    function idx(a, v) { for (var i = 0; i < a.length; i++) if (a[i] === v) return i; return -1; }
+    function K() { return { kind: 'ok', label: '추천 탑승' }; }
+    function TR(d) { return { kind: 'transfer', label: d + ' 종착 · 환승' }; }
+    function OT(d) { return { kind: 'other', label: '다른 방면 (' + (d || '?') + ')' }; }
+    function OPP(d) { return { kind: 'opp', label: '반대 방향 (' + d + ')' }; }
+    function sp(t) { return t.split('/'); }
+
+    /* ---- 5호선: 방화→강동→(길동…하남검단산 | 둔촌동…마천) ---- */
+    var L5 = sp('방화/개화산/김포공항/송정/마곡/발산/우장산/화곡/까치산/신정/목동/오목교/양평/영등포구청/영등포시장/신길/여의도/여의나루/마포/공덕/애오개/충정로/서대문/광화문/종로3가/을지로4가/동대문역사문화공원/청구/신금호/행당/왕십리/마장/답십리/장한평/군자/아차산/광나루/천호/강동/길동/굽은다리/명일/고덕/상일동/강일/미사/하남풍산/하남시청/하남검단산');
+    var L5MC = sp('둔촌동/올림픽공원/방이/오금/개롱/거여/마천');
+    /* ---- 1호선: 연천→…→구로→(경인선 | 경부선→병점-서동탄 / 금천구청-광명) ---- */
+    var L1N = sp('연천/전곡/청산/소요산/동두천/보산/동두천중앙/지행/덕정/덕계/양주/녹양/가능/의정부/회룡/망월사/도봉산/도봉/방학/창동/녹천/월계/광운대/석계/신이문/외대앞/회기/청량리/제기동/신설동/동묘앞/동대문/종로5가/종로3가/종각/시청/서울/남영/용산/노량진/대방/신길/영등포/신도림/구로');
+    var L1I = sp('구로/구일/개봉/오류동/온수/역곡/소사/부천/중동/송내/부개/부평/백운/동암/간석/주안/도화/제물포/도원/동인천/인천');
+    var L1B = sp('구로/가산디지털단지/독산/금천구청/석수/관악/안양/명학/금정/군포/당정/의왕/성균관대/화서/수원/세류/병점/세마/오산대/오산/진위/송탄/서정리/지제/평택/성환/직산/천안/봉명/쌍용/아산/탕정/배방/온양온천/신창');
+    /* ---- 2호선: 외선 순환(성수→뚝섬→…→건대입구→성수) + 성수지선·신정지선 ---- */
+    var L2C = sp('성수/뚝섬/한양대/왕십리/상왕십리/신당/동대문역사문화공원/을지로4가/을지로3가/을지로입구/시청/충정로/아현/이대/신촌/홍대입구/합정/당산/영등포구청/문래/신도림/대림/구로디지털단지/신대방/신림/봉천/서울대입구/낙성대/사당/방배/서초/교대/강남/역삼/선릉/삼성/종합운동장/잠실새내/잠실/잠실나루/강변/구의/건대입구');
+    var L2T1 = sp('성수/용답/신답/용두/신설동'), L2T2 = sp('신도림/도림천/양천구청/신정네거리/까치산');
+    /* ---- 6호선: 응암순환(응암→역촌→불광→독바위→연신내→구산→응암, 단방향) + 꼬리(응암→새절→…→신내) ---- */
+    var L6T = sp('응암/새절/증산/디지털미디어시티/월드컵경기장/마포구청/망원/합정/상수/광흥창/대흥/공덕/효창공원앞/삼각지/녹사평/이태원/한강진/버티고개/약수/청구/신당/동묘앞/창신/보문/안암/고려대/월곡/상월곡/돌곶이/석계/태릉입구/화랑대/봉화산/신내');
+    var L6L = sp('응암/역촌/불광/독바위/연신내/구산');
+    /* ---- 경의중앙선: 문산…DMC·가좌 ↔ (홍대입구…용산…지평 | 신촌·서울) ---- */
+    var GJ = sp('문산/파주/월롱/금촌/금릉/운정/야당/탄현/일산/풍산/백마/곡산/대곡/능곡/행신/강매/한국항공대/수색/디지털미디어시티/가좌/홍대입구/서강대/공덕/효창공원앞/용산/이촌/서빙고/한남/옥수/응봉/왕십리/청량리/회기/중랑/상봉/망우/양원/구리/도농/양정/덕소/도심/팔당/운길산/조안/양수/신원/국수/아신/오빈/양평/원덕/용문/지평');
+
+    /* 나무 노선(5·1호선): 뿌리에서 먼 쪽(하행)으로 갈라지는 길을 d(깊이)로 잰다 */
+    function tree(root, paths) {
+      var T = { p: {}, d: {} }; T.p[root] = root; T.d[root] = 0;
+      for (var i = 0; i < paths.length; i++) for (var j = 1, pr = paths[i][0]; j < paths[i].length; j++) { var x = paths[i][j]; T.p[x] = pr; T.d[x] = T.d[pr] + 1; pr = x; }
+      return T;
+    }
+    var T5 = tree('방화', [L5, ['강동'].concat(L5MC)]);
+    var T1 = tree('연천', [L1N, L1I, L1B, ['병점', '서동탄'], ['금천구청', '광명']]);
+    function chain(T, s) { var o = [], x = s, g = 0; while (x !== undefined && g++ < 300) { o.push(x); if (T.p[x] === x) break; x = T.p[x]; } return o; }
+    function path(T, a, b) {
+      if (T.d[a] === undefined || T.d[b] === undefined) return null;
+      var A = chain(T, a), B = chain(T, b), i, j = 0;
+      while (j < B.length && A.indexOf(B[j]) < 0) j++;
+      if (j >= B.length) return null;
+      var lca = B[j], out = [];
+      for (i = 0; A[i] !== lca; i++) out.push(A[i]);
+      out.push(lca);
+      return out.concat(B.slice(0, j).reverse());
+    }
+    function treeDir(T, s, t) { var a = T.d[s], b = T.d[t]; return a === undefined || b === undefined || a === b ? '' : (b > a ? '하행' : '상행'); }
+    function treeCls(T, S, Tn, row) {
+      var exp = treeDir(T, S, Tn); if (!exp) return null;
+      if (row.dir && row.dir !== exp) return OPP(row.dest || row.dir);
+      var d = norm(row.dest);
+      if (T.d[d] === undefined) return { kind: 'unknown' };
+      /* 나무 노선 열차는 뿌리 쪽과 자기 가지 사이만 오간다 — 다른 가지로 건너가는 경로(예: 마천지선→하남검선)는 없는 조합 */
+      if (chain(T, S).indexOf(d) < 0 && chain(T, d).indexOf(S) < 0) return { kind: 'unknown' };
+      var pd = path(T, S, d);
+      if (pd && pd.indexOf(Tn) >= 0) return K();
+      var pt = path(T, S, Tn) || [];
+      if (d !== Tn && pt.indexOf(d) >= 0) return TR(row.dest);
+      return OT(row.dest);
+    }
+
+    /* 2호선 */
+    function tail2(s) { var a = idx(L2T1, s), b = idx(L2T2, s); return a > 0 ? { k: 1, i: a } : (b > 0 ? { k: 2, i: b } : null); }
+    function dir2(S, T, nx) {
+      var si = idx(L2C, S), ti = idx(L2C, T), tT = tail2(T), sT = tail2(S), arr, hub;
+      if (tT) {
+        arr = tT.k === 1 ? L2T1 : L2T2; hub = arr[0];
+        if (sT && sT.k === tT.k) return arr.indexOf(T) > arr.indexOf(S) ? '내선' : '외선';
+        if (S === hub) return '내선';
+        if (si >= 0) {
+          if (nx && idx(L2C, nx) >= 0) return (idx(L2C, nx) - si + 43) % 43 === 1 ? '외선' : '내선';
+          return (idx(L2C, hub) - si + 43) % 43 <= 21 ? '외선' : '내선';
+        }
+        return '';
+      }
+      if (sT) return ti >= 0 ? '외선' : '';
+      if (si >= 0 && ti >= 0) {
+        if (nx && idx(L2C, nx) >= 0) return (idx(L2C, nx) - si + 43) % 43 === 1 ? '외선' : '내선';
+        return (ti - si + 43) % 43 <= 21 ? '외선' : '내선';
+      }
+      return '';
+    }
+    function cls2(S, T, row, nx) {
+      var exp = dir2(S, T, nx); if (!exp) return null;
+      if (row.dir && row.dir !== exp) return OPP(row.dir);
+      var dest = String(row.dest || ''), dn = norm(dest), sT = tail2(S), tT = tail2(T);
+      if (tT) {
+        var arr = tT.k === 1 ? L2T1 : L2T2, hub = arr[0], tD = arr.indexOf(T), dD = -1;
+        if (dn === '성수') return S === hub ? OT('본선 순환') : { kind: 'transfer', label: hub + '에서 갈아타기 (' + hub + '지선)' };
+        if (tT.k === 1) { if (dn === '신설동') dD = 4; else if (dn === '신답') dD = 2; else if (dn === '성수지선') dD = 0; }
+        else { if (dn === '까치산') dD = 4; else if (dn === '신도림지선') dD = 0; }
+        if (dD < 0) return OT(dest);
+        if ((sT && sT.k === tT.k) || S === hub) return dD >= tD ? K() : TR(dest);
+        if (sT) return OT(dest);
+        return exp === '내선' ? K() : OT(dest);
+      }
+      if (sT) return dn === '성수' ? TR(sT.k === 1 ? '성수' : '신도림') : OT(dest);
+      return dn === '성수' ? K() : OT(dest);
+    }
+
+    /* 6호선 */
+    function dir6(S, T) { if (idx(L6L, S) >= 0) return '하행'; if (idx(L6L, T) >= 0) return '상행'; return idx(L6T, T) > idx(L6T, S) ? '하행' : '상행'; }
+    function seq6(S, dir, d) {
+      var o = [], li = idx(L6L, S), ti = idx(L6T, S), i;
+      if (dir === '하행') {
+        if (li >= 0) {
+          for (i = li + 1; i < L6L.length; i++) o.push(L6L[i]);
+          o.push('응암');
+          return d === '응암' ? o : o.concat(L6T.slice(1));
+        }
+        return L6T.slice(ti + 1);
+      }
+      if (li >= 0) return o;
+      for (i = ti - 1; i >= 0; i--) o.push(L6T[i]);
+      return d === '응암' ? o : o.concat(L6L.slice(1));
+    }
+    function cls6(S, T, row) {
+      var exp = dir6(S, T); if (!exp) return null;
+      if (row.dir && row.dir !== exp) return OPP(row.dest || row.dir);
+      var raw = String(row.dest || ''), loop = raw.indexOf('응암순환') === 0, d = loop ? '응암' : norm(raw);
+      var sq = seq6(S, exp, loop ? '응암순환' : d), t = sq.indexOf(norm(T));
+      if (t < 0) return idx(L6L, norm(S)) >= 0 && idx(L6L, norm(T)) >= 0 ? { kind: 'other', label: '응암역에서 갈아타기 (순환 단방향)' } : OT(raw);
+      if (loop) return K();
+      var di = sq.indexOf(d);
+      return di < 0 || di >= t ? K() : TR(raw);
+    }
+
+    /* 경의중앙선 */
+    function gjPos(n) { return n === '신촌' ? idx(GJ, '가좌') + 0.5 : (n === '서울' ? idx(GJ, '가좌') + 0.7 : (idx(GJ, n) >= 0 ? idx(GJ, n) : null)); }
+    function gjDir(S, T) { if (S === '서울') return '상행'; if (S === '신촌') return T === '서울' ? '하행' : '상행'; var a = gjPos(S), b = gjPos(T); return a === null || b === null || a === b ? '' : (b > a ? '하행' : '상행'); }
+    function clsGJ(S, T, row) {
+      var exp = gjDir(S, T); if (!exp) return null;
+      if (row.dir && row.dir !== exp) return OPP(row.dir);
+      var d = norm(row.dest), p = gjPos(d), t = gjPos(T); if (p === null || t === null) return null;
+      var g = idx(GJ, '가좌') - 0.1;
+      if (d === '서울' || d === '신촌') return K();
+      if (p < g) return t < g ? (p <= t ? K() : TR(row.dest)) : OT(row.dest);
+      if (t < g) return OT(row.dest);
+      return p >= t ? K() : TR(row.dest);
+    }
+
+    /* ---- 경로 카드 경고 ---- */
+    var L6W = '응암 순환(단방향)', L6S = '역촌→불광→독바위→연신내→구산';
+    function w(tag, main, alt, extra, pick, sub) { return { tag: tag, main: main, alt: alt || '', extra: extra || '', pick: pick || '', sub: !!sub }; }
+    function warnsFor(step) {
+      if (!step || step.mode !== 'subway') return [];
+      var line = lineKey((step.lines || [])[0]);
+      var rs = step.stops && step.stops.length ? step.stops : [step.from || '', step.to || ''], st = [], i, n, out = [];
+      for (i = 0; i < rs.length; i++) { n = norm(rs[i]); if (n) st.push(n); }
+      if (st.length < 2) return [];
+      var S = st[0], T = st[st.length - 1], j, k;
+      if (line === '5호선') {
+        j = idx(st, '강동');
+        if (j >= 0 && j + 1 < st.length) {
+          k = st[j + 1];
+          if (k === '둔촌동') out.push(w('강동역 분기', '마천행 탑승', '하남검단산행 ×', '', '강동'));
+          else if (k === '길동') out.push(idx(L5MC, S) >= 0 ? w('강동역 분기', '강동역에서 갈아타기', '마천행은 강동 종착', '', '강동')
+            : w('강동역 분기', '하남검단산행 탑승', '마천행 ×', idx(L5, T) > idx(L5, '상일동') ? '상일동 종착은 환승' : '', '강동'));
+        }
+        return out;
+      }
+      if (line === '1호선') {
+        j = idx(st, '구로');
+        if (j >= 0 && j + 1 < st.length) {
+          k = st[j + 1];
+          if (k === '구일') out.push(w('구로역 분기', '경인선(인천·동인천 방면) 탑승', '경부선(수원·천안 방면) ×', '', '구로'));
+          else if (k === '가산디지털단지') out.push(w('구로역 분기', '경부선(수원·천안 방면) 탑승', '인천·동인천행 ×', '', '구로'));
+        }
+        if (T === '광명') out.push(w('금천구청역 분기', '광명행 전용 (금천구청에서 갈라짐)', '영등포·구로 방면에서만 운행', '', '금천구청'));
+        else if (idx(st, '금천구청') >= 0 && idx(L1B, T) > idx(L1B, '금천구청')) out.push(w('금천구청역 분기', '광명행 × (경부선 본선 탑승)', '', '', '', true));
+        if (T === '서동탄') out.push(w('병점역 분기', '서동탄행 전용', '병점에서 갈라짐', '', '병점'));
+        else if (idx(st, '병점') >= 0 && idx(L1B, T) > idx(L1B, '병점')) out.push(w('병점역 분기', '서동탄행 × (경부선 본선 탑승)', '', '', '', true));
+        return out;
+      }
+      if (line === '2호선') {
+        j = idx(st, '성수');
+        if (j >= 0 && j + 1 < st.length && st[j + 1] === '용답') out.push(w('성수역 분기', '성수지선(신설동 방면) 탑승', '본선 순환열차 ×', '', '성수'));
+        j = idx(st, '신도림');
+        if (j >= 0 && j + 1 < st.length && st[j + 1] === '도림천') out.push(w('신도림역 분기', '신정지선(까치산 방면) 탑승', '본선 순환열차 ×', '', '신도림'));
+        return out;
+      }
+      if (line === '6호선') {
+        for (i = 0; i < st.length && idx(L6L, st[i]) < 0; i++) { }
+        if (i >= st.length) return [];
+        j = idx(st, '응암');
+        if (idx(L6L, S) >= 0 && idx(L6L, T) >= 0 && j >= 0 && j < st.length - 1 && T !== '응암') out.push(w(L6W, '응암역에서 갈아타기', '구산→응암 뒤 역촌 방면', '', '응암'));
+        else if (S === '응암') out.push(w(L6W, L6S + ' 방향 탑승', '새절·디지털미디어시티 방면 ×', '', '응암'));
+        else out.push(w(L6W, L6S + ' 방향으로만 운행', '', '', '응암'));
+        return out;
+      }
+      if (line === '경의중앙선') {
+        if (idx(st, '가좌') < 0) return [];
+        var sB = S === '서울' || S === '신촌', tB = T === '서울' || T === '신촌', gT = gjPos(T), gG = idx(GJ, '가좌') - 0.1;
+        if (sB && !tB) out.push(gT !== null && gT < gG ? w('가좌역 분기', '문산·디지털미디어시티 방면 탑승', '용산·홍대입구행 ×', '', '가좌') : w('가좌역 분기', '홍대입구·용산 방면 탑승', '문산행 ×', '', '가좌'));
+        else if (!sB && tB && gjPos(S) !== null && gjPos(S) >= idx(GJ, '가좌')) out.push(w('가좌역 분기', '서울·신촌 방면 탑승', '문산·디지털미디어시티행 ×', '', '가좌'));
+        return out;
+      }
+      return out;
+    }
+    function routeWarns(route) {
+      var out = [], st = (route && route.steps) || [], i, j, ws;
+      for (i = 0; i < st.length; i++) { ws = warnsFor(st[i]); for (j = 0; j < ws.length; j++) { ws[j].i = i; out.push(ws[j]); } }
+      return out;
+    }
+    function classify(lk, S, T, row, nx) {
+      S = norm(S); T = norm(T);
+      if (!S || !T || !row) return null;
+      if (lk === '5호선') return treeCls(T5, S, T, row);
+      if (lk === '1호선') return treeCls(T1, S, T, row);
+      if (lk === '2호선') return cls2(S, T, row, nx);
+      if (lk === '6호선') return cls6(S, T, row);
+      if (lk === '경의중앙선') return clsGJ(S, T, row);
+      return null;
+    }
+    return { norm: norm, lineKey: lineKey, warnsFor: warnsFor, routeWarns: routeWarns, classify: classify };
+  })();
+
+  function routeBranchHtml(route) {
+    var ws = SB.routeWarns(route), h = '', i, w;
+    for (i = 0; i < ws.length; i++) {
+      w = ws[i];
+      h += '<div class="rb-warn-line' + (w.sub ? ' sub' : '') + '">' +
+        '<span class="rbw-t">⚠ ' + esc(w.tag) + '</span>' +
+        '<span class="rbw-m">' + esc(w.main) + '</span>' +
+        (w.alt ? '<span class="rbw-x">' + esc(w.alt) + '</span>' : '') +
+        (w.extra ? '<span class="rbw-x">' + esc(w.extra) + '</span>' : '') +
+        (w.pick ? '<button class="rbw-go" type="button" data-sb-pick="' + esc(w.pick) + '" data-sb-step="' + w.i + '">' + esc(w.pick) + ' 실시간</button>' : '') +
+        '</div>';
+    }
+    return h;
+  }
+
   /* ---------- 실시간 지하철 ---------- */
-  var SUB = { station: '', rows: [], busy: false, err: '', ts: 0, touched: false };
+  var SUB = { station: '', rows: [], busy: false, err: '', ts: 0, touched: false, ctx: null };
 
   function subLineClass(line) {
     var m = /^(\d)호선/.exec(line || '');
@@ -5207,7 +5465,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!name) return;
     SUB.station = name; SUB.busy = true; SUB.err = '';
     subPaint();
-    bGet('/seoul-subway', { station: name }, 12000).then(function (j) {
+    var q = { station: name };
+    if (SUB.ctx && SUB.ctx.line) q.line = SUB.ctx.line;
+    bGet('/seoul-subway', q, 12000).then(function (j) {
       SUB.busy = false;
       if (!j || j.ok === false) {
         SUB.err = (j && j.message) || '실시간 지하철을 불러오지 못했습니다';
@@ -5228,14 +5488,24 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     return m ? +m[1] : null;
   }
 
-  function subRowHtml(a, i) {
+  function subClassify(a) {
+    if (!SUB.ctx) return null;
+    var lk = SUB.ctx.lk, stops = SUB.ctx.stops || [];
+    if (lk && SB.lineKey(a.line) !== lk) return null;
+    var next = (stops.length > 1 && SB.norm(SUB.station) === SB.norm(stops[0])) ? stops[1] : '';
+    return SB.classify(lk, SUB.station, SUB.ctx.to, a, next);
+  }
+
+  function subRowHtml(a, i, c) {
     var title = a.dest ? a.dest + ' 방면' : (a.toward || '행선지');
     var sub = a.msg || a.detail || (a.dir || '');
     var m = subEtaMin(a);
     var eta = m === null ? '' : (m === 0 ? '곧' : m + '분');
-    return '<button class="sw-row" type="button" data-sub-row="' + i + '">' +
+    var cls = 'sw-row', badge = '', bk = { ok: ['ok', 'rec'], transfer: ['tr', 'tr'], other: ['alt', 'alt'], opp: ['alt', 'opp'] }[c && c.kind];
+    if (bk) { cls += ' ' + bk[1]; badge = '<span class="sw-badge ' + bk[0] + '">' + esc(c.label) + '</span>'; }
+    return '<button class="' + cls + '" type="button" data-sub-row="' + i + '">' +
       '<span class="sw-line ' + subLineClass(a.line) + '">' + esc(a.line || '?') + '</span>' +
-      '<span class="sw-mid"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' +
+      '<span class="sw-mid"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span>' + badge + '</span>' +
       '<span class="sw-eta"><b' + (m === 0 ? ' class="soon"' : '') + '>' + esc(eta || '—') + '</b><span>' + esc(a.kind || '') + '</span></span>' +
       '</button>';
   }
@@ -5243,12 +5513,31 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function subPaint() {
     var list = $('subList');
     if (!list) return;
-    var html;
-    if (SUB.busy && !SUB.rows.length) html = '<p class="bus-empty">도착 정보를 불러오는 중…</p>';
+    var cbox = $('subCtx'), cc = SUB.ctx;
+    if (cbox) {
+      cbox.hidden = !cc; cbox.innerHTML = '';
+      if (cc) cbox.innerHTML = '<span class="breco-t">경로</span><b>' + esc(cc.line || '') + ' ' + esc(SUB.station) + ' → ' + esc(cc.to) + '</b> ' +
+        '<button class="bus-mini" type="button" data-sub-ctxclear="1">해제</button>';
+    }
+    var rows = SUB.rows || [], html;
+    if (SUB.busy && !rows.length) html = '<p class="bus-empty">도착 정보를 불러오는 중…</p>';
     else if (SUB.err) html = '<p class="bus-empty">' + esc(SUB.err) + '</p><button class="bus-mini" type="button" data-sub-retry="1">다시 시도</button>';
     else if (!SUB.station) html = '<p class="bus-empty">역 이름을 검색하거나, 경로의 첫 지하철역을 불러오세요.</p>';
-    else if (!SUB.rows.length) html = '<p class="bus-empty"><b>' + esc(SUB.station) + '</b> 도착 정보가 없습니다. 서울·수도권 역만 실시간 조회가 됩니다.</p>';
-    else html = SUB.rows.slice(0, 12).map(subRowHtml).join('');
+    else if (!rows.length) html = '<p class="bus-empty"><b>' + esc(SUB.station) + '</b> 도착 정보가 없습니다. 서울·수도권 역만 실시간 조회가 됩니다.</p>';
+    else if (SUB.ctx) {
+      /* 경로 기준: 같은 노선만, 목표 방면(추천)→중간 종착(환승)→그 밖(다른 방면·반대 방향) 순으로 */
+      var items = [], i, c, lk = SUB.ctx.lk, ord = { ok: 0, transfer: 1, unknown: 2, other: 3, opp: 4 };
+      for (i = 0; i < rows.length; i++) {
+        if (lk && SB.lineKey(rows[i].line) !== lk) continue;
+        items.push({ a: rows[i], i: i, c: subClassify(rows[i]) || { kind: 'unknown', label: '' } });
+      }
+      items.sort(function (x, y) {
+        var d = ord[x.c.kind] - ord[y.c.kind]; if (d) return d;
+        return (x.a.etaSec == null ? 1e9 : x.a.etaSec) - (y.a.etaSec == null ? 1e9 : y.a.etaSec);
+      });
+      for (i = 0; i < Math.min(items.length, 16); i++) html = (html || '') + subRowHtml(items[i].a, items[i].i, items[i].c);
+      if (!items.length) html = '<p class="bus-empty"><b>' + esc(SUB.station) + '</b> 도착 정보가 없습니다.</p>';
+    } else html = rows.slice(0, 12).map(function (a, i) { return subRowHtml(a, i, null); }).join('');
     list.innerHTML = html;
 
     var q = $('subQuick');
@@ -5271,18 +5560,35 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     toast((a.line || '') + ' ' + (a.station || '') + ' ' + (m === 0 ? '곧 도착' : m + '분') + ' 대기 반영');
   }
 
-  /* 추천 경로의 첫 지하철역을 자동으로 채운다(사용자가 직접 검색하기 전까지만) */
+  /* 경로의 지하철 구간을 실시간 지하철의 기준으로 삼는다(역·노선·목표 방면). 누른 역이 있으면 그 역의 도착을 보여준다. */
+  function subUseStep(step, i, station) {
+    if (!step) return;
+    var lineName = (step.lines && step.lines[0]) || '';
+    SUB.station = station || step.from || '';
+    SUB.ctx = {
+      i: i, line: lineName, lk: SB.lineKey(lineName), from: step.from || '', to: step.to || '',
+      stops: (step.stops || []).slice(), way: step.way || ''
+    };
+    SUB.rows = []; SUB.ts = 0; SUB.err = ''; SUB.busy = false;
+    if ($('subQ')) $('subQ').value = SUB.station;
+    if (RT.tab === 'subway' && S.mode === 'transit') subLoad(SUB.station);
+    else subPaint();
+  }
+
+  /* 추천 경로의 지하철 구간을 자동으로 채운다(사용자가 직접 검색하기 전까지만) — 분기 경고가 있는 구간을 우선한다 */
   function subFromRoute(route) {
     if (!route || SUB.touched) return;
-    var st = '';
-    for (var i = 0; i < (route.steps || []).length; i++) {
-      if (route.steps[i].mode === 'subway' && route.steps[i].from) { st = route.steps[i].from; break; }
+    var steps = route.steps || [], pick = -1, i;
+    for (i = 0; i < steps.length; i++) {
+      if (steps[i].mode === 'subway' && steps[i].from && SB.warnsFor(steps[i]).length) { pick = i; break; }
     }
-    if (!st) return;
-    SUB.station = st;
-    SUB.rows = []; SUB.ts = 0;
-    if (RT.tab === 'subway' && S.mode === 'transit') subLoad(st);
-    else subPaint();
+    if (pick < 0) {
+      for (i = 0; i < steps.length; i++) {
+        if (steps[i].mode === 'subway' && steps[i].from) { pick = i; break; }
+      }
+    }
+    if (pick < 0) return;
+    subUseStep(steps[pick], pick);
   }
 
   /* ---------- 국철·열차 시간표 ---------- */
@@ -6020,11 +6326,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     b.addEventListener('click', function () { setRtTab(b.dataset.rt); });
   });
 
-  $('subFind').addEventListener('click', function () { SUB.touched = true; subLoad($('subQ').value); });
+  $('subFind').addEventListener('click', function () { SUB.touched = true; SUB.ctx = null; subLoad($('subQ').value); });
   $('subQ').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    SUB.touched = true;
+    SUB.touched = true; SUB.ctx = null;
     subLoad(e.target.value);
     e.target.blur();
   });
@@ -6033,10 +6339,28 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!t || !t.closest) return;
     var b = t.closest('[data-sub-pick]');
     if (!b) return;
-    SUB.touched = true;
+    SUB.touched = true; SUB.ctx = null;
     var name = b.getAttribute('data-sub-pick');
     $('subQ').value = name;
     subLoad(name);
+  });
+  $('subCtx').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('[data-sub-ctxclear]')) { SUB.ctx = null; subPaint(); return; }
+  });
+  function subOpenStep(step, i, station) {
+    SUB.touched = false;
+    subUseStep(step, i, station);
+    if (RT.tab !== 'subway') setRtTab('subway');
+    var c = $('busCard'); if (c && c.scrollIntoView) { try { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e2) { } }
+  }
+  $('routeBranch').addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var b = t.closest('[data-sb-pick]'); if (!b) return;
+    var route = (R.routes && R.routes[0]) || null, i = +b.getAttribute('data-sb-step');
+    if (!route || !route.steps || !route.steps[i]) return;
+    subOpenStep(route.steps[i], i, b.getAttribute('data-sb-pick'));
   });
   $('subList').addEventListener('click', function (e) {
     var t = e.target;
