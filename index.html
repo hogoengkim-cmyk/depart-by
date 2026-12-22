@@ -324,6 +324,15 @@
   .br-take{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:7px;padding:3px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
   .bus-opt{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--ink-2)}
   .bus-opt input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+  /* 경로 버스 매칭 — 승차 정류장 자동 선택·추천 노선 강조 (2026-12-22) */
+  .bus-reco{margin:0 0 10px;font-size:11.5px;font-weight:600;color:var(--ink-2);line-height:1.45}
+  .bus-reco[hidden]{display:none}
+  .bus-reco b{font-weight:800;color:var(--accent-ink)}
+  .bus-reco .breco-t{display:inline-block;margin-right:4px;padding:1px 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-size:10.5px;font-weight:800;letter-spacing:-.01em}
+  .bus-reco .breco-o{color:var(--muted);font-weight:600}
+  .bus-reco.warn{color:var(--warn);background:var(--warn-soft);border:1px solid var(--line-warn);border-radius:10px;padding:7px 9px}
+  .bus-row.rec{background:linear-gradient(90deg,var(--accent-veil),transparent 68%);border-radius:12px;border-top-color:transparent}
+  .br-rec{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:-.01em;color:#fff;background:var(--accent);border-radius:5px;padding:1px 5px;white-space:nowrap}
 
   /* 실시간 교통 탭 (버스·지하철·국철) — 이동수단 .seg와 분리된 자체 스타일 */
   .rt-seg{display:flex;gap:4px;background:#f1f3f6;border-radius:13px;padding:4px;margin-bottom:13px}
@@ -1651,6 +1660,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
         </div>
       </div>
 
+      <div class="bus-reco" id="busReco" hidden></div>
       <div class="bus-search">
         <input id="busQ" type="search" inputmode="search" autocomplete="off" placeholder="정류장 이름·번호 (예: 시청앞)" aria-label="정류장 검색" />
         <button type="button" id="busNear">주변</button>
@@ -4336,7 +4346,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   var BAPI = 'https://depart-by-bus.vercel.app/api'; // 실시간 버스 중계(Vercel Serverless)
   var B = {
     base: '', station: null, recent: [], found: [], rows: [], heads: {}, fav: {},
-    ts: 0, busy: false, searching: false, err: '', noResult: false, skipFull: true, tried: 0
+    ts: 0, busy: false, searching: false, err: '', noResult: false, skipFull: true, tried: 0,
+    /* 경로 버스 매칭: touched=사용자가 직접 고른 정류장, rt=경로 버스 구간/매칭 상태, recIds=추천 노선 id */
+    touched: false, rt: null, recIds: [], autoNear: 0, nearSeq: 0
   };
   var bHeadBusy = {};
   var bSearchTimer = null;
@@ -4418,6 +4430,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function bFind(q) {
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (!q) { B.found = []; B.noResult = false; bPaint(); return; }
+    B.touched = true;
     B.searching = true; B.err = ''; bPaint();
     bGet('/stations', { q: q }, 9000).then(function (j) {
       B.searching = false;
@@ -4429,10 +4442,12 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   function bNear() {
+    var seq = ++B.nearSeq;
     var load = function (lat, lng) {
       B.searching = true; B.err = ''; bPaint();
       bGet('/stations', { lat: lat, lng: lng }, 9000).then(function (j) {
         B.searching = false;
+        if (seq !== B.nearSeq) { bPaint(); return; }   /* 그 사이 경로 버스로 정류장을 잡았으면 버린다 */
         if (!j || j.ok === false) { B.err = bErrText(j); bPaint(); return; }
         B.found = (j.stations || []).slice(0, 10);
         B.noResult = !B.found.length;
@@ -4455,6 +4470,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       stationId: String(st.stationId), stationName: String(st.stationName || ''),
       mobileNo: String(st.mobileNo || ''), regionName: String(st.regionName || '')
     };
+    B.touched = true;
     B.station = one;
     B.recent = B.recent.filter(function (r) { return r.stationId !== one.stationId; });
     B.recent.unshift(one);
@@ -4462,6 +4478,171 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     B.found = []; B.rows = []; B.err = ''; B.noResult = false; B.tried = 0; B.ts = 0;
     var q = $('busQ'); if (q) q.value = '';
     bSave(); bPaint(); bArrivals();
+  }
+
+  /* ---------- 경로 버스 매칭 (2026-12-22) ----------
+     ODsay 경로의 버스 구간(승차 정류장·노선)을 경기도 버스 도착정보의 정류장·노선과 맞춘다.
+     · 정류장: ODsay startLocalStationID는 경기도 정류장 stationId(예: 227000683)와 같아 그 번호로 바로 조회한다.
+     · 노선: lane.busLocalBlID는 경기도 routeId(예: 241410005)와 같다. routeId 일치를 먼저 보고,
+       없으면 노선명을 정규화해 방향 표기를 맞춘다(미사(반시계방향) ↔ 미사-01B, 시계방향 ↔ A / 반시계방향 ↔ B).
+     · 번호가 경기도 정류장이 아니거나 그 정류장에 노선이 없으면 좌표·이름으로 후보를 찾아
+       목표 노선이 실제로 서는 정류장을 확인한다. 끝내 못 찾으면 잘못된 정류장을 잡지 않고 안내한다. */
+  function bN(s) { return String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[‐‑‒–—]/g, '-'); }
+  function bP(n) {
+    var s = bN(n), d = '';
+    if (/반시계/.test(s)) d = 'c'; else if (/시계/.test(s)) d = 'w';
+    var b = s.replace(/\([^)]*\)/g, '').replace(/반시계방향|시계방향/g, ''), m = /^(.+?)-\d*([ab])$/.exec(b);
+    return m ? [m[1], d || (m[2] === 'a' ? 'w' : 'c')] : [b, d];
+  }
+  function bL(l, id, nm) {
+    if (l.localId && id && String(l.localId) === String(id)) return 1;
+    var a = bN(l.busNo), b = bN(nm);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var x = bP(l.busNo), y = bP(nm);
+    return !!(x[0] && x[0] === y[0] && x[1] && x[1] === y[1]);
+  }
+  function bLs(leg) { return (leg.lanes && leg.lanes.length) ? leg.lanes : (leg.lines || []).map(function (n) { return { busNo: n, localId: '' }; }); }
+  function bIds(leg, rows) {
+    var out = [], ls = bLs(leg), i, j;
+    for (i = 0; i < (rows || []).length; i++) {
+      if (!rows[i] || !rows[i].routeId || out.indexOf(rows[i].routeId) >= 0) continue;
+      for (j = 0; j < ls.length; j++) if (bL(ls[j], rows[i].routeId, rows[i].routeName)) { out.push(rows[i].routeId); break; }
+    }
+    return out;
+  }
+  function bDist(la1, lo1, la2, lo2) {
+    var r = Math.PI / 180, a = (la2 - la1) * r, b = (lo2 - lo1) * r * Math.cos((la1 + la2) / 2 * r);
+    return Math.sqrt(a * a + b * b) * 6371000;
+  }
+  function bLegs(route) {
+    var st = (route && route.steps) || [], out = [], i, s;
+    for (i = 0; i < st.length; i++) {
+      s = st[i];
+      if (s.mode === 'bus') out.push({ name: s.from || '', lines: (s.lines || []).slice(), lanes: s.lanes || [], board: s.board || null });
+    }
+    return out;
+  }
+
+  /* 버스 구간이 여럿이면 경기도 버스 도착정보로 조회할 수 있는 구간(서울 노선만 있는 구간이 아닌 첫 구간)을 고른다 */
+  function bPickLeg(legs) {
+    for (var i = 0; i < legs.length; i++) {
+      var ls = bLs(legs[i]);
+      if (!ls.length || !ls.every(function (l) { return String(l.cityCode || '') === '1000'; })) return legs[i];
+    }
+    return legs[0];
+  }
+
+  function busFromRoute(route) {
+    var legs = bLegs(route), rk = routeKey();
+    if (!legs.length) { if (B.rt) { B.rt = null; B.recIds = []; bPaint(); } return; }
+    var leg = bPickLeg(legs), bd = leg.board || {};
+    var sig = rk + '|' + leg.name + '|' + leg.lines.join(',') + '|' + (bd.stationId || '') + ':' + (bd.arsId || '');
+    if (B.rt && B.rt.sig === sig) return;
+    B.rt = { rk: rk, sig: sig, leg: leg, state: 'manual', warn: '', ids: [], names: [], alt: [], sid: '' };
+    B.recIds = [];
+    if (B.touched) { bPaint(); return; }        /* 사용자가 직접 고른 정류장은 경로 로직이 덮어쓰지 않는다 */
+    B.rt.state = 'resolving';
+    bPaint();
+    busAutoResolve(sig);
+  }
+
+  function busAutoResolve(sig) {
+    var rt = B.rt, leg = rt.leg, bd = leg.board || {}, ls = bLs(leg);
+    var nm = leg.lines.join(', ') || '버스', first = null;
+    var ok = function () { return B.rt && B.rt.sig === sig && !B.touched; };
+    function seoul() { return ls.length > 0 && ls.every(function (l) { return String(l.cityCode || '') === '1000'; }); }
+    function ap(st, rows, routes, ids) {
+      if (!ok()) return;
+      var names = [];
+      (routes || []).forEach(function (r) { if (ids.indexOf(r.routeId) >= 0 && names.indexOf(r.routeName) < 0) names.push(r.routeName); });
+      B.station = { stationId: String(st.stationId), stationName: st.stationName || '', mobileNo: st.mobileNo || '', regionName: st.regionName || '' };
+      B.rows = rows || []; B.limit = 14; B.ts = B.rows.length ? Date.now() : 0;
+      B.err = ''; B.found = []; B.noResult = false; B.tried = 1; B.busy = false; B.searching = false; B.nearSeq++;
+      rt.state = ids.length ? 'ok' : 'warn'; rt.sid = String(st.stationId); rt.ids = ids; rt.names = names;
+      rt.alt = leg.lines.filter(function (n) { return !names.some(function (m) { return bN(n) === bN(m); }); });
+      rt.warn = ids.length ? '' : ('경로 버스(' + nm + ')는 이 정류장 목록에 없습니다. 다른 정류장을 확인해 보세요.');
+      bSave(); bSort(); bPaint();
+      B.rows.forEach(function (r) { bHead(r.routeId); });
+    }
+    function dl(w) {
+      if (!ok()) return;
+      B.station = null; B.rows = []; B.ts = 0; B.err = ''; B.tried = 1; B.busy = false; B.searching = false;
+      rt.state = 'warn'; rt.sid = ''; rt.warn = w; rt.ids = []; rt.names = []; rt.alt = [];
+      bSave(); bPaint();
+    }
+    function pr(st) {
+      return Promise.all([
+        bGet('/arrivals', { stationId: st.stationId }, 10000),
+        bGet('/station-routes', { stationId: st.stationId }, 10000)
+      ]).then(function (res) {
+        var a = res[0], s = res[1];
+        if (!a || a.ok === false || !Array.isArray(a.arrivals)) return { st: st, rows: [], routes: [], ids: [] };
+        var rows = a.arrivals, routes = (s && s.ok !== false && Array.isArray(s.routes)) ? s.routes.slice() : [];
+        rows.forEach(function (r) { if (!routes.some(function (x) { return x.routeId === r.routeId; })) routes.push({ routeId: r.routeId, routeName: r.routeName }); });
+        return { st: st, rows: rows, routes: routes, ids: bIds(leg, routes) };
+      });
+    }
+    function fin(f) {
+      if (!ok()) return;
+      if (f && f.rows.length) ap(f.st, f.rows, f.routes, []);   /* 정류장에는 다른 버스만 있다 — 경고와 함께 목록만 보여준다 */
+      else if (seoul()) dl('경로의 서울 버스(' + nm + ')는 경기도 버스 도착정보에서 조회되지 않습니다. 정류장을 직접 검색해 보세요.');
+      else dl('경로 버스(' + nm + ')의 승차 정류장을 찾지 못했습니다. 정류장 이름으로 검색하거나 주변을 눌러 보세요.');
+    }
+    /* 서울 노선뿐이면 경기도 도착정보에 없다 — 조회를 시도하지 않고 안내만 한다 */
+    if (seoul()) { dl('경로의 서울 버스(' + nm + ')는 경기도 버스 도착정보에서 조회되지 않습니다. 정류장을 직접 검색해 보세요.'); return; }
+
+    var st0 = (bd.stationId && /^\d+$/.test(String(bd.stationId)))
+      ? { stationId: String(bd.stationId), stationName: bd.name || leg.name || '', mobileNo: bd.arsId || '', regionName: '' } : null;
+    (st0 ? pr(st0).then(function (r) { first = r; if (r.ids.length) { ap(r.st, r.rows, r.routes, r.ids); return true; } return false; }) : Promise.resolve(false))
+      .then(function (hit) {
+        if (hit || !ok()) return;
+        var x = bd.x, y = bd.y, xy = (typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y));
+        if (!xy && !leg.name) { fin(first); return; }
+        Promise.all([
+          xy ? bGet('/stations', { lat: y, lng: x, r: 250 }, 9000) : null,
+          leg.name ? bGet('/stations', { q: leg.name }, 9000) : null
+        ]).then(function (lists) {
+          if (!ok()) return;
+          var seen = {}, cs = [];
+          if (st0) seen[st0.stationId] = 1;
+          [lists[0] && lists[0].stations, lists[1] && lists[1].stations].forEach(function (arr, k) {
+            var maxD = k === 0 ? 250 : (xy ? 400 : 0);
+            (arr || []).forEach(function (s) {
+              if (!s || !s.stationId || seen[String(s.stationId)]) return;
+              var d = (xy && s.lat != null && s.lng != null) ? bDist(+s.lat, +s.lng, y, x) : null;
+              if (maxD && d !== null && d > maxD) return;
+              seen[String(s.stationId)] = 1;
+              cs.push({ stationId: String(s.stationId), stationName: s.stationName || '', mobileNo: s.mobileNo || '', regionName: s.regionName || '', d: d === null ? 1e9 : d });
+            });
+          });
+          cs.sort(function (a, b) { return a.d - b.d; });
+          cs = cs.slice(0, 4);
+          var q = Promise.resolve(false);
+          cs.forEach(function (c) {
+            q = q.then(function (f) {
+              if (f || !ok()) return f;
+              return pr(c).then(function (r) {
+                if (r.ids.length) { ap(r.st, r.rows, r.routes, r.ids); return true; }
+                if (r.rows.length && !(first && first.rows.length)) first = r;
+                return false;
+              });
+            });
+          });
+          q.then(function (f) { if (!f) fin(first); });
+        });
+      });
+  }
+
+  function paintBusReco() {
+    var box = $('busReco'), r = B.rt, h = '';
+    if (!r || r.state === 'manual') { box.hidden = true; box.className = 'bus-reco'; box.innerHTML = ''; return; }
+    if (r.state === 'resolving') h = '<span class="breco-t">경로 버스</span>' + esc(r.leg.lines.join(' · ') || '버스') + ' 승차 정류장 확인 중…';
+    else if (r.state === 'ok') h = '<span class="breco-t">경로 버스</span><b>' + esc(r.names.join(' · ')) + '</b>' + (r.alt.length ? ' <span class="breco-o">ODsay ' + esc(r.alt.join(' · ')) + '</span>' : '');
+    else h = esc(r.warn || '경로 버스의 승차 정류장을 확인하지 못했습니다.');
+    box.hidden = false;
+    box.className = 'bus-reco' + (r.state === 'warn' ? ' warn' : '');
+    box.innerHTML = h;
   }
 
   function bArrivals() {
@@ -4559,9 +4740,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var pick = bPick(row);
     var take = pick ? (bEta(pick) === 0 ? '지금 탑승' : bEta(pick) + '분 대기') : '정보 없음';
     var star = B.fav[row.routeId] ? ' <span class="br-type">자주</span>' : '';
-    return '<button class="bus-row" type="button" data-bus-row="' + idx + '">' +
+    var rec = (B.recIds || []).indexOf(row.routeId) >= 0;
+    return '<button class="bus-row' + (rec ? ' rec' : '') + '" type="button" data-bus-row="' + idx + '">' +
       '<span class="br-l">' +
-        '<span class="br-top"><span class="br-rn">' + esc(row.routeName) + '</span>' +
+        '<span class="br-top">' + (rec ? '<span class="br-rec">추천 경로</span>' : '') +
+          '<span class="br-rn">' + esc(row.routeName) + '</span>' +
           (row.routeTypeName ? '<span class="br-type">' + esc(row.routeTypeName) + '</span>' : '') + star +
           '<span class="br-eta">' + eta + '</span></span>' +
         '<span class="br-meta">' + esc(meta || '행선지 정보 없음') + '</span>' +
@@ -4577,6 +4760,9 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     var on = S.mode === 'transit';
     card.hidden = !on;
     if (!on) return;
+
+    B.recIds = (B.rt && B.rt.leg && B.rt.state !== 'manual') ? bIds(B.rt.leg, B.rows) : [];
+    paintBusReco();
 
     $('busSkipFull').checked = !!B.skipFull;
 
@@ -4594,6 +4780,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     } else if (!B.station) {
       if (B.err) html = '<p class="bus-empty">' + esc(B.err) + '</p>';
       else if (B.noResult) html = '<p class="bus-empty">검색 결과가 없습니다. 정류장 이름이나 번호를 다르게 넣어 보세요.</p>';
+      else if (B.rt && B.rt.state === 'resolving') html = '<p class="bus-empty">경로 버스의 승차 정류장을 확인하는 중…</p>';
       else html = '<p class="bus-empty">정류장을 검색하거나 <b>주변</b>을 눌러 가까운 정류장을 불러오세요.</p>';
     } else if (B.err) {
       html = '<p class="bus-empty">' + esc(B.err) + '</p><button class="bus-mini" type="button" data-bus-retry="1">다시 시도</button>';
@@ -4627,7 +4814,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   function bRender() {
     bPaint();
     if (S.mode !== 'transit' || !B.base) return;
-    if (!B.station && !B.autoNear && S.origin && S.origin.lat !== null && S.origin.lng !== null) {
+    /* 경로에 버스 구간이 있으면 승차 정류장은 경로 매칭으로 잡는다 — 출발지 주변으로 대충 잡지 않는다 */
+    if (!B.station && !B.autoNear && !(B.rt && B.rt.state !== 'none') && S.origin && S.origin.lat !== null && S.origin.lng !== null) {
       B.autoNear = 1;
       bNear();
       return;
@@ -4639,7 +4827,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   }
 
   function bSort() {
+    var rec = (B.rt && B.rt.leg && B.rt.state !== 'manual') ? bIds(B.rt.leg, B.rows) : [];
+    B.recIds = rec;
     B.rows.sort(function (x, y) {
+      var rx = rec.indexOf(x.routeId) >= 0 ? 1 : 0, ry = rec.indexOf(y.routeId) >= 0 ? 1 : 0;
+      if (rx !== ry) return ry - rx;
       var fx = B.fav[x.routeId] ? 1 : 0, fy = B.fav[y.routeId] ? 1 : 0;
       if (fx !== fy) return fy - fx;
       var ex = bEta(x.buses[0]), ey = bEta(y.buses[0]);
@@ -4668,7 +4860,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
   /* ---------- 추천 경로 (ODsay) · 실시간 지하철 · 국철/열차 ---------- */
   var RT = { tab: 'bus' };
 
-  var RKEY = 'departby.route.v1';
+  var RKEY = 'departby.route.v2';
   var R = { key: '', routes: null, busy: false, err: '', at: 0, manual: false, tried: '' };
 
   function comma(n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -4754,6 +4946,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       if (changed) render();
       else { paintRoute(); rtSide(); }
       subFromRoute(routes[0]);
+      busFromRoute(routes[0]);
       legFetch(true);
     });
   }
@@ -4763,6 +4956,8 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     R.manual = false; R.tried = ''; R.err = '';
     R.key = ''; R.routes = null; R.at = 0;
     LEG.data = null; LEG.key = ''; LEG.na = true; S.pin = null;
+    /* 경로가 바뀌었으니 경로 버스 자동 매칭도 처음부터 다시 — 사용자가 고른 정류장 표시도 해제 */
+    B.touched = false; B.rt = null; B.recIds = []; B.autoNear = 0;
   }
 
   /* ---------- 목적지 기준 편성 (간선 시간표 역산) ----------
@@ -4941,7 +5136,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
       paintRoute();
       return;
     }
-    if (R.key === key && R.routes) { paintRoute(); legFetch(false); return; }
+    if (R.key === key && R.routes) { paintRoute(); legFetch(false); busFromRoute(R.routes[0]); return; }
     if (R.busy) { paintRoute(); return; }
     if (R.tried === key && R.err) { paintRoute(); return; }
     routeFetch(key);
@@ -5427,6 +5622,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     /* 실시간 버스: 선택한 정류장·검색 결과만 비우고 즐겨찾기·최근 정류장 목록은 남긴다 */
     B.station = null; B.rows = []; B.found = []; B.heads = {}; B.ts = 0;
     B.err = ''; B.noResult = false; B.tried = 0; B.busy = false; B.searching = false;
+    B.touched = false; B.rt = null; B.recIds = []; B.autoNear = 0;
     bSave(); bPaint();
 
     /* 추천 경로·실시간 지하철·열차: 선택·결과만 비운다 */
@@ -5783,10 +5979,11 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     bFind(e.target.value);
     e.target.blur();
   });
-  $('busNear').addEventListener('click', bNear);
+  $('busNear').addEventListener('click', function () { B.touched = true; bNear(); });
   $('busRefresh').addEventListener('click', function () { B.tried = 0; bArrivals(); });
   $('busChange').addEventListener('click', function () {
     B.station = null; B.rows = []; B.err = ''; B.ts = 0; B.found = []; B.tried = 0; B.noResult = false;
+    B.touched = true;
     bSave(); bPaint(); $('busQ').focus();
   });
   $('busSkipFull').addEventListener('change', function (e) {
@@ -5886,6 +6083,7 @@ if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t
     if (!key) { toast('출발지와 목적지가 모두 있어야 경로를 조회합니다'); return; }
     R.manual = false; R.err = ''; R.tried = '';
     R.key = ''; R.routes = null; R.at = 0;
+    B.touched = false; B.rt = null; B.recIds = [];
     routeFetch(key);
     toast('대중교통 경로를 다시 조회합니다');
   });
